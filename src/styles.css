@@ -108,10 +108,14 @@ button{font:inherit;cursor:pointer}
 @media(max-width:900px){.read{grid-template-columns:minmax(0,1fr)}}
 .doc-body h1{font-size:clamp(30px,4vw,42px);color:var(--m2);max-width:24ch}
 .doc-body .prose{margin-top:22px}
-.crumbs ol{display:flex;flex-wrap:wrap;align-items:center;gap:4px;list-style:none;margin:0;padding:0;font-size:15px;color:var(--mute2)}
-.crumbs li{display:inline-flex;align-items:center;gap:4px}
-.crumbs a{display:inline-flex;align-items:center;min-height:32px}
+.crumbs ol{display:flex;align-items:center;gap:2px 4px;list-style:none;margin:0;padding:0;font-size:15px;color:var(--mute2)}
+.crumbs li{display:inline-flex;align-items:center;gap:4px;flex:none}
+.crumbs li[aria-current]{flex:1 1 auto;min-width:0}
+.crumbs li[aria-current] span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crumbs a{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600;white-space:nowrap}
 .crumbs .i{width:16px;height:16px}
+.crumbs .back{width:18px;height:18px}
+@media(max-width:600px){.crumbs li[aria-current]{display:none}}
 .doc-body .toc{margin-top:22px}
 .doc-body>.acts{margin-top:14px}
 

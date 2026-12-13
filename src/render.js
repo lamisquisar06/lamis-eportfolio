@@ -185,7 +185,13 @@ ${o.email ? `<section aria-labelledby="h-contact"><h2 id="h-contact">Contact</h2
 }
 
 /* ---------- reading pages ---------- */
-const crumbs = (S, c, ctx, last) => `<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="${ctx.L.course(S, c.id)}">${esc(c.term)} · ${esc(c.code)}</a></li><li aria-current="page">${icon("chev")}${esc(last)}</li></ol></nav>`;
+// Breadcrumb: always shows where you are and leads one level up, even when the visitor arrived from a shared link.
+// Older semesters get the full path (Portfolio › Semester › Page); the newest semester *is* the home page, so it starts there.
+const crumbs = (S, c, ctx, last) => {
+  const sem = ctx.L.course(S, c.id), isHome = sem === ctx.L.base;
+  const up = `<li><a href="${sem}">${icon("left", "i back")}${esc(c.term)} · ${esc(c.code)}</a></li>`;
+  return `<nav class="crumbs" aria-label="Breadcrumb"><ol>${isHome ? "" : `<li><a href="${ctx.L.base}">${icon("left", "i back")}Portfolio</a></li>`}${isHome ? up : up.replace(icon("left", "i back"), icon("chev"))}<li aria-current="page">${icon("chev")}<span>${esc(last)}</span></li></ol></nav>`;
+};
 function sidePocket(S, c, ctx, attached = []) {
   const L = ctx.L;
   return `<aside class="pocket" aria-label="This semester">
