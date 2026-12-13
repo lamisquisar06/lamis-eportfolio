@@ -84,7 +84,7 @@ Already done: Supabase set up (Parts 1–5), code on GitHub, Netlify site public
 ## 5. Later ideas (not needed now)
 
 - Own domain (for example `lamisquisar.com`) — go-live doc, Later task E.
-- Add the next semester when it starts — editor → semester dropdown → **+ Add semester**.
+- Add the next semester when it starts — editor → semester dropdown → **+ Add semester** (see `docs/04_Making_Changes.md` → "Add or reorder semesters").
 - Re-run a design review after a few semesters of real content (`/impeccable critique`).
 
 ---

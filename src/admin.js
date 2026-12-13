@@ -255,15 +255,33 @@ function editProfile() {
       render(); if (await save("Profile") && old && old !== o.photoUrl) removeIfUnused(old);
     });
 }
+/* ---------- semester order: newest first; the first one is the home page ---------- */
+const SEASON = { winter: 0, spring: 1, summer: 2, fall: 3, autumn: 3 };
+// "Spring 2027" -> 20271; "Fall 2026" -> 20263. null when the term has no year.
+const termKey = t => { const s = String(t || "").toLowerCase(), y = s.match(/\b(?:19|20)\d{2}\b/), m = s.match(/winter|spring|summer|fall|autumn/); return y ? +y[0] * 10 + (m ? SEASON[m[0]] : 0) : null; };
+function placeCourse(c) {
+  const k = termKey(c.term); let i = 0;
+  if (k != null) { i = S.courses.findIndex(x => { const kx = termKey(x.term); return kx != null && kx < k; }); if (i < 0) i = S.courses.length; }
+  S.courses.splice(i, 0, c); return i;
+}
+async function moveCourse(id, dir) {
+  const i = S.courses.findIndex(k => k.id === id), j = i + dir;
+  if (i < 0 || j < 0 || j >= S.courses.length) return;
+  [S.courses[i], S.courses[j]] = [S.courses[j], S.courses[i]];
+  if (await save("Reordered semesters")) { dlg().close(); location.href = L.course(S, id); }
+}
+
 function editCourse(id) {
   const isNew = !id, c = isNew ? { id: "", term: "", code: "", title: "", section: "", instructor: "", headline: "", summary: "", overall: [], driveFolder: "", reflections: [], documents: [] } : S.courses.find(k => k.id === id);
-  openForm(isNew ? "Add a semester" : "Edit course", `<div class="row2">${field("term", "Semester", c.term, { req: 1, ph: "Spring 2027" })}${field("code", "Course code", c.code, { req: 1, ph: "HONS 103" })}</div>`
+  openForm(isNew ? "Add a semester" : "Edit semester", `<div class="row2">${field("term", "Semester", c.term, { req: 1, ph: "Spring 2027" })}${field("code", "Course code", c.code, { req: 1, ph: "HONS 103" })}</div>`
     + field("title", "Course title", c.title, { req: 1 }) + `<div class="row2">${field("section", "Section", c.section)}${field("instructor", "Instructor", c.instructor)}</div>`
     + field("headline", "Headline", c.headline, { help: "One line that sums up the semester" }) + field("summary", "Summary visitors see first", c.summary, { md: 1, rows: 3, help: "Two or three sentences." })
-    + field("overall", "Overall course reflection", (c.overall || []).join("\n\n"), { md: 1, rows: 10, help: "The first paragraph also shows on the home page." }) + field("driveFolder", "Google Drive folder link", c.driveFolder, { type: "url" }),
-    isNew ? "Add semester" : "Save course", async f => {
+    + field("overall", "Overall course reflection", (c.overall || []).join("\n\n"), { md: 1, rows: 10, help: "The first paragraph also shows on the home page." }) + field("driveFolder", "Google Drive folder link", c.driveFolder, { type: "url" })
+    + (!isNew && S.courses.length > 1 ? (() => { const i = S.courses.indexOf(c); return `<div class="f">Order<span class="mv"><button type="button" data-act="semup" data-id="${esc(c.id)}" aria-label="Move up (newer)" ${i === 0 ? "disabled" : ""}>${R.icon("up")}</button><button type="button" data-act="semdown" data-id="${esc(c.id)}" aria-label="Move down (older)" ${i === S.courses.length - 1 ? "disabled" : ""}>${R.icon("down")}</button></span><small>Position ${i + 1} of ${S.courses.length}. Newest first; position 1 is the home page. Moves right away and saves.</small></div>`; })() : "")
+    + (isNew ? `<p class="hint">New semesters are placed by their term: the newest becomes the home page, and a past semester goes below newer ones. You can change the order later in Edit semester.</p>` : ""),
+    isNew ? "Add semester" : "Save semester", async f => {
       Object.assign(c, { term: f.term.trim(), code: f.code.trim(), title: f.title.trim(), section: f.section.trim(), instructor: f.instructor.trim(), headline: f.headline.trim(), summary: f.summary.trim(), overall: paras(f.overall), driveFolder: safeUrl(f.driveFolder) });
-      if (isNew) { c.id = uid(c.term + " " + c.code); S.courses.unshift(c); if (await save("New semester")) location.href = L.base; return; }
+      if (isNew) { c.id = uid(c.term + " " + c.code); placeCourse(c); if (await save("New semester")) location.href = L.course(S, c.id); return; }
       render(); save("Course");
     }, !isNew && S.courses.length > 1 ? async () => { S.courses = S.courses.filter(k => k !== c); if (await save("Deleted semester")) location.href = L.base; } : null);
 }
@@ -362,7 +380,7 @@ document.addEventListener("click", e => {
   if (act === "account") return openAccount();
   if (preview) return;
   e.preventDefault();
-  ({ profile: editProfile, course: () => editCourse(id), newcourse: () => editCourse(null), refl: () => editRefl(id), newrefl: () => editRefl(null), doc: () => editDoc(id), newdoc: () => editDoc(null, id), up: () => move(id, -1), down: () => move(id, 1) }[act] || (() => {}))();
+  ({ profile: editProfile, course: () => editCourse(id), newcourse: () => editCourse(null), refl: () => editRefl(id), newrefl: () => editRefl(null), doc: () => editDoc(id), newdoc: () => editDoc(null, id), up: () => move(id, -1), down: () => move(id, 1), semup: () => moveCourse(id, -1), semdown: () => moveCourse(id, 1) }[act] || (() => {}))();
 });
 addEventListener("beforeunload", e => { if (busy) { e.preventDefault(); e.returnValue = ""; } });
 queueMicrotask(() => { if ($("#dlgf")) wireDialog(); });

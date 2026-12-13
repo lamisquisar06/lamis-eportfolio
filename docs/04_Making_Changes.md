@@ -35,6 +35,16 @@ The live site is static files. It changes only when Netlify **rebuilds**, and a 
 
 **Undo a change:** editor → **History** → **Restore** → **Publish**.
 
+### Add or reorder semesters
+
+> 🎯 Each semester gets its own page; the newest one is the home page.
+
+- **Add:** semester dropdown (above the title) → **+ Add semester** → fill in the term (for example "Spring 2027"), code and title → **Add semester** → add reflections and files → **Publish**.
+  It is placed by its term: a newer term goes to the top and becomes the home page; a past term goes below newer ones. A term without a year (for example "Capstone") goes to the top.
+- **Reorder:** open that semester → **Edit semester** → **Order** ↑ / ↓. Position 1 is the home page. It saves right away; Publish to make it public.
+- **Add work to a semester:** reflections and files go into the semester you are viewing, so choose it in the dropdown first.
+- **Links:** reflection links never change. A semester's own page is `/` while it's the newest and `/semesters/<id>/` after that.
+
 ### Formatting text (Markdown)
 
 > 🎯 Long text boxes (About me, Summary, Overall reflection, each Reflection) accept simple formatting.

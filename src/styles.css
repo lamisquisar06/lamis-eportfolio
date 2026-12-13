@@ -247,7 +247,7 @@ dialog::backdrop{background:rgba(29,26,28,.45)}
 .danger{background:transparent;border:0;color:var(--danger);font-weight:600;min-height:44px;padding:0 6px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--dark);color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;z-index:50;max-width:calc(100vw - 32px)}
 .rev{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:15px}
-.mv{display:inline-flex;gap:6px}.mv button{display:grid;place-items:center;width:44px;height:44px;border-radius:8px;border:1px solid var(--rule2);background:#fff;color:var(--m);position:relative;z-index:2}
+.mv{display:inline-flex;gap:6px}.mv button:disabled{opacity:.35;cursor:default}.mv button{display:grid;place-items:center;width:44px;height:44px;border-radius:8px;border:1px solid var(--rule2);background:#fff;color:var(--m);position:relative;z-index:2}
 .toc .eb{position:absolute;right:4px;top:12px}
 .semrow .eb{min-height:40px}
 body.admin .toc .row{padding-right:84px}
