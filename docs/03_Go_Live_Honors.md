@@ -237,6 +237,8 @@ For anything else, see `docs/01_Support.md`.
 ## Later tasks (after go-live)
 > 🎯 **Why:** common changes you'll need over time, each in a few steps.
 
+> For everyday changes (editing content, adding admins, changing the code, and what makes each one go live) see **docs/04_Making_Changes.md**.
+
 ### A. Add another admin email
 > 🎯 So another person, or Lamis's second address, can edit.
 1. Supabase → **SQL Editor**:
