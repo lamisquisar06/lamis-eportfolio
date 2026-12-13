@@ -1,0 +1,17 @@
+# Used by the Supabase CLI (local dev / deploy). Dashboard settings in README still apply to the hosted project.
+project_id = "site-cms"
+
+[auth]
+site_url = "http://localhost:8080"
+additional_redirect_urls = ["http://localhost:8080/admin/"]
+enable_signup = false
+enable_anonymous_sign_ins = false
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+
+[auth.email]
+enable_signup = false
+otp_expiry = 3600
+
+[functions.publish]
+verify_jwt = true

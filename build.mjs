@@ -1,0 +1,129 @@
+// Static build: pulls the saved content from Supabase and writes plain HTML pages to dist/.
+// Reads ONLY the published copy (public, read-only). Drafts never reach the build.
+// Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY (sb_publishable_…; both public; legacy SUPABASE_ANON_KEY also accepted), optional BASE_PATH (default "/"), SITE_URL (for canonical links + sitemap).
+// With no Supabase env it builds from content.seed.json (handy for local previews).
+// If Supabase is set but can't be reached, the build FAILS on purpose, so the last good version stays live.
+import { readFile, writeFile, mkdir, rm, copyFile, readdir } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import * as R from "./src/render.js";
+
+const ENV = process.env;
+const BASE = (ENV.BASE_PATH || "/").replace(/\/?$/, "/");
+const SITE = (ENV.SITE_URL || "").replace(/\/$/, "");
+const OUT = "dist";
+const L = R.links(BASE);
+const KEY = ENV.SUPABASE_PUBLISHABLE_KEY || ENV.SUPABASE_ANON_KEY || "";
+
+async function loadContent() {
+  if (!ENV.SUPABASE_URL || !KEY) {
+    console.warn("No SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY: building from content.seed.json");
+    return { content: JSON.parse(await readFile("content.seed.json", "utf8")), updatedAt: null };
+  }
+  const url = ENV.SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/site_published?id=eq.main&select=content,published_at";
+  // API keys go on the "apikey" header only; they are not bearer tokens
+  const res = await fetch(url, { headers: { apikey: KEY } });
+  if (!res.ok) throw new Error(`Supabase answered ${res.status}. Is the project paused? Restore it in the Supabase dashboard, then rebuild.`);
+  const rows = await res.json();
+  if (!rows[0]) throw new Error("No row in site_published. Run the migration first.");
+  return { content: rows[0].content, updatedAt: rows[0].published_at };
+}
+
+const clip = (s, n = 155) => { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : s; };
+const jsonForScript = o => JSON.stringify(o).replace(/</g, "\\u003c");
+
+function shell(S, r, path, updatedAt) {
+  const ctx = { L, admin: false };
+  const desc = r.view === "detail" ? clip(r.refl.body?.[0]) : r.view === "overall" ? clip(r.course.overall?.[0]) : clip(r.course?.summary || S.owner.about);
+  const canon = SITE ? SITE + path : "";
+  const cfg = { supabaseUrl: ENV.SUPABASE_URL || "", publishableKey: KEY, base: BASE };
+  const upd = updatedAt ? new Date(updatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${R.esc(R.pageTitle(S, r))}</title>
+<meta name="description" content="${R.esc(desc)}">
+${canon ? `<link rel="canonical" href="${R.esc(canon)}">` : ""}
+<meta property="og:title" content="${R.esc(R.pageTitle(S, r))}">
+<meta property="og:description" content="${R.esc(desc)}">
+<meta property="og:type" content="${r.view === "detail" ? "article" : "website"}">
+${r.view === "404" || r.view === "admin" ? '<meta name="robots" content="noindex">' : ""}
+<link rel="preload" href="${BASE}assets/fonts/figtree-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${BASE}assets/styles.css">
+<script id="site-config" type="application/json">${jsonForScript(cfg)}</script>
+<script type="module" src="${BASE}assets/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#app">Skip to content</a>
+<div id="abar"></div>
+<header class="banner" id="banner">${R.banner(S, ctx)}</header>
+<main id="app" class="wrap">${R.renderMain(S, r, ctx)}</main>
+<footer><div class="wrap"><span id="foot">© ${R.esc(S.owner.name)} · Qatar University Honors Program</span><span id="upd">${upd ? "Last updated " + upd : ""}</span></div></footer>
+<dialog id="dlg"><form class="dlg" id="dlgf" method="dialog"></form></dialog>
+<div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+</body>
+</html>
+`;
+}
+
+async function put(rel, html) {
+  const file = join(OUT, rel);
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, html);
+}
+
+const loaded = await loadContent();
+const updatedAt = loaded.updatedAt;
+await rm(OUT, { recursive: true, force: true });
+
+// ---- Self-contained files ----------------------------------------------------
+// Files uploaded through the editor live in Supabase Storage. Copy each one into dist/files/
+// and point the pages at the copy, so the public site never depends on Supabase.
+// Any failed download fails the build, so the last good site stays live.
+const STORAGE_PREFIX = ENV.SUPABASE_URL ? ENV.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/public/site-files/" : null;
+const MAX_FILE = 30 * 1024 * 1024;
+async function bundleFiles(content) {
+  if (!STORAGE_PREFIX) return content;
+  const raw = JSON.stringify(content);
+  const esc = STORAGE_PREFIX.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const urls = [...new Set(raw.match(new RegExp(esc + '[^"\\s]+', "g")) || [])];
+  const map = {};
+  for (const url of urls) {
+    const rel = decodeURIComponent(url.slice(STORAGE_PREFIX.length).split(/[?#]/)[0]);
+    const parts = rel.split("/");
+    if (!parts.length || parts.some(p => !p || p === "." || p === ".." || !/^[\w.\-]+$/.test(p))) throw new Error(`Unsafe storage path: ${rel}`);
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Couldn't download ${rel} (HTTP ${res.status}). Is the Supabase project paused?`);
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length > MAX_FILE) throw new Error(`${rel} is larger than 30 MB`);
+    await put(join("files", ...parts), buf);
+    map[url] = `${BASE}files/${parts.map(encodeURIComponent).join("/")}`;
+  }
+  if (urls.length) console.log(`Copied ${urls.length} uploaded file(s) into ${OUT}/files/`);
+  // Swap URLs inside string values only (JSON round-trip keeps structure intact)
+  return JSON.parse(raw, (k, v) => (typeof v === "string" && map[v] ? map[v] : v));
+}
+const S = await bundleFiles(loaded.content);
+const pages = [];
+// Admin page is excluded from the sitemap and marked noindex.
+const page = async (rel, r, path) => { await put(rel, shell(S, r, path, updatedAt)); if (r.view !== "404") pages.push(path); };
+
+for (const [i, c] of S.courses.entries()) {
+  if (i === 0) await page("index.html", { view: "home", course: c }, BASE);
+  else await page(`semesters/${c.id}/index.html`, { view: "home", course: c }, `${BASE}semesters/${encodeURIComponent(c.id)}/`);
+  await page(`semesters/${c.id}/overall/index.html`, { view: "overall", course: c }, `${BASE}semesters/${encodeURIComponent(c.id)}/overall/`);
+  for (const r of c.reflections) await page(`reflections/${r.id}/index.html`, { view: "detail", course: c, refl: r }, `${BASE}reflections/${encodeURIComponent(r.id)}/`);
+}
+await page("404.html", { view: "404" }, `${BASE}404.html`);
+await put("admin/index.html", shell(S, { view: "admin" }, `${BASE}admin/`, updatedAt));
+
+await mkdir(join(OUT, "assets"), { recursive: true });
+for (const f of ["styles.css", "render.js", "app.js", "admin.js"]) await copyFile(join("src", f), join(OUT, "assets", f));
+for (const dir of ["vendor", "fonts"]) {
+  await mkdir(join(OUT, "assets", dir), { recursive: true });
+  for (const f of await readdir(join("src", dir))) await copyFile(join("src", dir, f), join(OUT, "assets", dir, f));
+}
+await put("robots.txt", `User-agent: *\nAllow: /\nDisallow: ${BASE}admin/\n${SITE ? `Sitemap: ${SITE}${BASE}sitemap.xml\n` : ""}`);
+if (SITE) await put("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(p => `<url><loc>${R.esc(SITE + p)}</loc></url>`).join("\n")}\n</urlset>\n`);
+console.log(`Built ${pages.length} pages into ${OUT}/`);

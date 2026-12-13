@@ -1,0 +1,14 @@
+{
+  "name": "lamis-eportfolio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "preview": "node build.mjs && python3 -m http.server 8080 --directory dist",
+    "check": "node tools/health-check.mjs",
+    "test:security": "bash supabase/tests/run-local.sh"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

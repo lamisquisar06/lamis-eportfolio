@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visual mockups · Lamis Quisar Honors E-Portfolio</title>
+<style>
+@font-face{font-family:"Figtree";font-style:normal;font-weight:400;font-display:swap;src:url("src/fonts/figtree-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Figtree";font-style:normal;font-weight:500;font-display:swap;src:url("src/fonts/figtree-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Figtree";font-style:normal;font-weight:600;font-display:swap;src:url("src/fonts/figtree-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Figtree";font-style:normal;font-weight:700;font-display:swap;src:url("src/fonts/figtree-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"Young Serif";font-style:normal;font-weight:400;font-display:swap;src:url("src/fonts/young-serif-latin-400-normal.woff2") format("woff2")}
+
+:root{color-scheme:light;--ink:#2b1a1f;--mute:#5c444a;--m:#7a1230;--m2:#4f0b1f;--sun:#f9cdb0;--line:#eadfd8;--paper:#f7f1eb}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#e7e0d8;color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif}
+a{color:var(--m)}
+:focus-visible{outline:3px solid #f08a4b;outline-offset:2px}
+.board{max-width:1120px;margin:0 auto;padding:36px 24px 80px}
+.board-top{display:flex;justify-content:space-between;gap:24px;align-items:flex-end;flex-wrap:wrap;margin-bottom:28px}
+.eyebrow{margin:0 0 6px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--m)}
+h1{margin:0;font-family:"Young Serif",Georgia,serif;font-weight:400;font-size:clamp(34px,5vw,48px);line-height:1.1;color:var(--m2)}
+.lede{margin:10px 0 0;max-width:62ch;color:var(--mute)}
+.jump{display:flex;gap:8px;flex-wrap:wrap}
+.jump a{text-decoration:none;background:#fff;color:var(--ink);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;box-shadow:0 1px 0 rgba(43,26,31,.06)}
+.jump a:hover{color:var(--m)}
+.shot{margin:42px 0 8px}
+.shot header{display:flex;justify-content:space-between;gap:18px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px}
+.shot h2{margin:0;font-family:"Young Serif",Georgia,serif;font-weight:400;font-size:30px;line-height:1.15}
+.shot h2 span{display:block;font-family:Figtree,sans-serif;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--m);margin-bottom:4px}
+.shot header p{margin:0;max-width:46ch;color:var(--mute);font-size:15px}
+.frame{border-radius:18px;overflow:hidden;box-shadow:0 18px 50px rgba(43,26,31,.12);background:#fff}
+.note{margin:14px 0 0;font-size:13px;color:#6d584e}
+
+/* ---------- 01 sunlit ---------- */
+.sun{font-size:15px;color:var(--ink);background:#fff}
+.sun .banner{background:var(--sun);position:relative;overflow:hidden}
+.sun .banner svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:78px}
+.sun .banner .in{position:relative;padding:26px 28px 86px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.sun .kick{margin:0 0 4px;font-size:13px;font-weight:700;color:var(--m)}
+.sun h3{margin:0;font-family:"Young Serif",Georgia,serif;font-weight:400;font-size:clamp(32px,4vw,44px);line-height:1.05;color:var(--m2)}
+.sun .head{margin:6px 0 0;font-size:16px;color:#4a2a31}
+.sun .acts{display:flex;gap:8px;flex-wrap:wrap}
+.sun .btn{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:999px;background:var(--m);color:#fff;text-decoration:none;font-weight:600;font-size:14px}
+.sun .btn.light{background:#fff;color:var(--m)}
+.sun .page{display:grid;grid-template-columns:minmax(0,1fr) 270px;grid-template-areas:"intro aside" "list aside";gap:28px 36px;padding:32px 28px 40px;align-items:start}
+.sun .intro{grid-area:intro}.sun .list{grid-area:list}.sun .aside{grid-area:aside}
+.sun .term{margin:0 0 6px;font-size:13px;font-weight:700;color:#9a4f16}
+.sun .intro h4,.sun .list h4{margin:0 0 10px;font-family:"Young Serif",Georgia,serif;font-weight:400;font-size:28px;line-height:1.2}
+.sun blockquote{margin:0;padding:16px 18px;border-radius:14px;background:#fdf1ea;font-size:16px;line-height:1.5}
+.sun .more{display:inline-block;margin-top:10px;font-weight:600;font-size:14px;color:var(--m);text-decoration:none}
+.sun .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;padding:0;list-style:none}
+.sun .chip{min-height:34px;padding:0 12px;border-radius:999px;background:#f6eeea;color:#4a2a31;font-size:13px;font-weight:600;display:inline-flex;align-items:center}
+.sun .chip.on{background:var(--m);color:#fff}
+.sun .tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.sun .tl li{display:grid;grid-template-columns:52px 2px minmax(0,1fr);gap:14px}
+.sun .when{text-align:right;padding-top:14px}
+.sun .when b{display:block;font-family:"Young Serif",Georgia,serif;font-weight:400;font-size:20px;line-height:1;color:var(--m)}
+.sun .when span{font-size:12px;font-weight:600;color:#6b5157}
+.sun .rail{background:#f0d9cd;position:relative}
+.sun .rail::after{content:"";position:absolute;top:18px;left:-5px;width:12px;height:12px;border-radius:50%;background:#f08a4b}
+.sun .card{padding:14px 16px;border-radius:14px;border:1px solid #f0e2dc;display:flex;flex-direction:column;gap:4px}
+.sun .card .k{font-size:12px;font-weight:700;color:#9a4f16}
+.sun .card h5{margin:0;font-size:16px;line-height:1.3}
+.sun .card h5 a{color:var(--ink);text-decoration:none}
+.sun .card p{margin:0;font-size:14px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sun .att{margin-top:6px}
+.sun .att a{display:inline-block;padding:4px 8px;border-radius:8px;background:#fdf1ea;font-size:12px;font-weight:600;text-decoration:none}
+.sun .aside{display:flex;flex-direction:column;gap:14px}
+.sun .box{padding:16px 16px 8px;border-radius:16px;background:#fdf1ea}
+.sun .box.plain{background:#fff;border:1px solid #f0e2dc}
+.sun .box h5{margin:0 0 4px;font-family:"Young Serif",Georgia,serif;font-weight:400;font-size:20px}
+.sun .doc{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #f0d9cd;text-decoration:none;color:var(--ink)}
+.sun .doc:last-child{border-bottom:0}
+.sun .ico{flex:none;width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font-size:10px;font-weight:700}
+.sun .doc b{display:block;font-size:14px;line-height:1.3}
+.sun .doc small{display:block;font-weight:500;color:#6b5157;font-size:12px}
+.sun .foot{border-top:1px solid #f0e2dc;color:#6b5157;font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 28px 20px}
+
+/* ---------- 02 studio ---------- */
+.studio{font-size:15px;background:#fffdfb;color:var(--ink)}
+.studio .rule{height:8px;background:linear-gradient(90deg,#f9cdb0 0 42%,#f08a4b 42% 58%,#7a1230 58% 100%)}
+.studio .mast{padding:26px 28px 8px;display:flex;justify-content:space-between;gap:16px;align-items:flex-end;flex-wrap:wrap}
+.studio .who{display:flex;gap:14px;align-items:center}
+.studio .mono{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-family:"Young Serif",Georgia,serif;font-size:22px;color:var(--m2);background:radial-gradient(circle at 50% 42%,#fff 0 46%,#f9cdb0 47% 100%);box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #7a1230}
+.studio .kick{margin:0 0 2px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--m)}
+.studio h3{margin:0;font-family:"Young Serif",Georgia,serif;font-weight:400;font-size:clamp(30px,4vw,40px);line-height:1;color:var(--m2)}
+.studio .head{margin:4px 0 0;color:#4a2a31}
+.studio .acts{display:flex;gap:8px}
+.studio .btn{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:10px;background:var(--m);color:#fff;text-decoration:none;font-weight:600;font-size:14px}
+.studio .btn.line{background:transparent;color:var(--m);box-shadow:inset 0 0 0 1.5px #e3c6b8}
+.studio .hero{padding:8px 28px 22px}
+.studio .term{margin:0 0 6px;font-size:13px;font-weight:700;color:#9a4f16}
+.studio .hero h4{margin:0 0 8px;max-width:18ch;font-family:"Young Serif",Georgia,serif;font-weight:400;font-size:clamp(28px,4vw,40px);line-height:1.12}
+.studio .lead{margin:0;max-width:68ch;font-size:16px;color:#3a2228}
+.studio .stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding:0;list-style:none}
+.studio .stats li{background:#fdf1ea;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.studio .tabs{display:flex;gap:16px;padding:0 28px;border-bottom:1px solid var(--line);font-size:14px;font-weight:600}
+.studio .tabs a{text-decoration:none;color:#6b5157;padding:10px 0;border-bottom:2px solid transparent}
+.studio .tabs a.on{color:var(--m);border-bottom-color:var(--m)}
+.studio .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:18px 28px 8px}
+.studio .card{display:flex;flex-direction:column;gap:6px;min-height:168px;padding:16px 16px 14px;border-radius:16px;border:1px solid #f0e2dc;text-decoration:none;color:inherit;background:#fff}
+.studio .card:hover{border-color:#e7c3b0}
+.studio .top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.studio .k{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.studio .k.class{color:#7a1230}
+.studio .k.speaker{color:#9a4f16}
+.studio .k.work{color:#a15a2a}
+.studio .k.exp{color:#4f0b1f}
+.studio .when{font-size:12px;font-weight:700;color:#6b5157}
+.studio .card h5{margin:0;font-size:17px;line-height:1.25}
+.studio .card p{margin:0;font-size:14px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.studio .papers{margin:16px 28px 28px;padding:16px 16px 12px;border-radius:16px;background:#fdf1ea}
+.studio .papers h5{margin:0 0 10px;font-family:"Young Serif",Georgia,serif;font-weight:400;font-size:20px}
+.studio .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.studio .tile{display:flex;flex-direction:column;gap:2px;min-height:72px;padding:10px 12px;border-radius:12px;background:#fff;text-decoration:none;color:var(--ink)}
+.studio .tile em{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--m)}
+.studio .tile b{font-size:14px;line-height:1.3}
+.studio .foot{padding:0 28px 18px;color:#6b5157;font-size:13px}
+
+/* ---------- 03 chapter ---------- */
+.chapter{background:#3c1424;padding:22px}
+.chapter .sheet{background:#fbf6f0;color:#2c1812;border-radius:2px;box-shadow:0 16px 40px rgba(0,0,0,.28)}
+.chapter .run{display:flex;justify-content:space-between;gap:12px;padding:18px 32px 0;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7a1230}
+.chapter .open{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px 18px;padding:18px 32px 8px;align-items:start}
+.chapter .mark{font-family:"Young Serif",Georgia,serif;font-size:42px;line-height:.9;color:#7a1230}
+.chapter .open p.kicker{margin:8px 0 0;font-size:13px;font-weight:700;color:#9a4f16}
+.chapter h3{margin:0;font-family:"Young Serif",Georgia,serif;font-weight:400;font-size:clamp(32px,4vw,46px);line-height:1.05}
+.chapter .by{margin:8px 0 0;font-size:15px;color:#5c444a}
+.chapter .prose{padding:8px 32px 4px 122px;max-width:78ch}
+.chapter .prose p{margin:0 0 12px;font-size:16px;line-height:1.6}
+.chapter .split{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:28px;padding:12px 32px 28px}
+.chapter h4{margin:0 0 8px;font-family:"Young Serif",Georgia,serif;font-weight:400;font-size:22px}
+.chapter .row{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid #efe4da;text-decoration:none;color:inherit}
+.chapter .num{font-family:"Young Serif",Georgia,serif;color:#7a1230}
+.chapter .name{font-weight:600;font-size:15px}
+.chapter .meta{font-size:12px;font-weight:600;color:#6b5157;text-align:right;white-space:nowrap}
+.chapter .pocket{background:#fff;border:1px solid #eadfd8;border-radius:14px;padding:14px 14px 6px;align-self:start}
+.chapter .pocket a{display:block;padding:8px 0;border-bottom:1px solid #efe4da;text-decoration:none;color:#2c1812;font-weight:600;font-size:14px}
+.chapter .pocket a:last-child{border-bottom:0}
+.chapter .pocket a small{display:block;font-weight:500;color:#6b5157;font-size:12px}
+.chapter .sheetfoot{display:flex;justify-content:space-between;padding:0 32px 18px;font-size:12px;color:#8a736c}
+
+@media(max-width:800px){
+  .sun .page{grid-template-columns:1fr;grid-template-areas:"intro" "aside" "list";padding-left:22px;padding-right:22px}
+  .chapter .split,.chapter .open{grid-template-columns:1fr;padding-left:22px;padding-right:22px}
+  .chapter .prose{padding-left:22px;padding-right:22px}
+  .chapter .meta{white-space:normal}
+  .studio .grid,.studio .tiles{grid-template-columns:1fr 1fr}
+  .sun .banner .in,.studio .mast{padding-left:22px;padding-right:22px}
+}
+@media(max-width:560px){
+  .studio .grid,.studio .tiles{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<main class="board">
+  <div class="board-top">
+    <div>
+      <p class="eyebrow">Design board · Honors e-portfolio</p>
+      <h1>Three looks for the same semester</h1>
+      <p class="lede">Homepage mockups for Lamis Quisar, Fall 2026, HONS 102. Each direction uses the real reflections, documents, and the site’s Figtree and Young Serif fonts. The published pages are unchanged.</p>
+    </div>
+    <nav class="jump" aria-label="Mockups">
+      <a href="#sunlit">01 Sunlit</a>
+      <a href="#studio">02 Studio</a>
+      <a href="#chapter">03 Chapter</a>
+    </nav>
+  </div>
+
+  <section class="shot" id="sunlit">
+    <header>
+      <h2><span>01 · Sunlit timeline</span>Keep the date rail</h2>
+      <p>The current homepage, tightened: peach banner and skyline, a semester quote, reflections on a timeline, documents in a side column.</p>
+    </header>
+    <article class="frame sun" aria-label="Sunlit timeline mockup">
+      <header class="banner">
+        <svg aria-hidden="true" viewBox="0 0 1280 120" preserveAspectRatio="none"><circle cx="1010" cy="96" r="58" fill="#fde7c4"/><path d="M0 92h80v-24h20v24h40v-46l10-14 10 14v46h60v-30h30v30h50v-60l12-20 12 20v60h70v-22h26v22h60v-38h16l14-26 14 26h16v38H1280v28H0z" fill="#7a1230"/></svg>
+        <div class="in">
+          <div>
+            <p class="kick">Honors Program E-Portfolio · Qatar University</p>
+            <h3>Lamis Quisar</h3>
+            <p class="head">BBA student, planning to major in MIS</p>
+          </div>
+          <div class="acts">
+            <a class="btn" href="https://docs.google.com/document/d/1SnoKQqUZQyRzrMa6ZQcpy4CQgVN8qzwS/edit?usp=sharing">View CV</a>
+            <a class="btn light" href="https://www.linkedin.com/in/lamis-quisar-b82989328/">LinkedIn</a>
+          </div>
+        </div>
+      </header>
+      <div class="page">
+        <section class="intro">
+          <p class="term">Fall 2026 · HONS 102 · Introduction to Honors · Section L54</p>
+          <h4>A semester of slowing down and connecting</h4>
+          <blockquote>Real growth happens when curiosity meets connection and hands-on experiences — around a classroom circle, a debate table, a guest talk, a workshop or a creative stall.</blockquote>
+          <a class="more" href="#sunlit">Read the overall course reflection →</a>
+        </section>
+        <aside class="aside">
+          <div class="box">
+            <h5>Documents</h5>
+            <a class="doc" href="https://docs.google.com/document/d/1SnoKQqUZQyRzrMa6ZQcpy4CQgVN8qzwS/edit"><span class="ico" style="background:#e8f0fe;color:#1a56c4">DOC</span><span><b>CV</b><small>Google Doc</small></span></a>
+            <a class="doc" href="https://docs.google.com/document/d/1CH9M1CBcH40cSt9DRZ0AcwyquXsx3JV4/edit"><span class="ico" style="background:#e8f0fe;color:#1a56c4">DOC</span><span><b>Personal Manifesto</b><small>Google Doc</small></span></a>
+            <a class="doc" href="https://drive.google.com/file/d/1WjzzSdk3diGuo-KERhxorXDAfaeYAlJl/view"><span class="ico" style="background:#f1edee;color:#5a4248">FILE</span><span><b>Entrepreneurial Interview</b><small>File</small></span></a>
+            <a class="doc" href="https://docs.google.com/document/d/1ExLad8A6_32wF1LPwtdvjsHRSJAddeHZ/edit"><span class="ico" style="background:#e8f0fe;color:#1a56c4">DOC</span><span><b>Global Citizenship</b><small>Essay</small></span></a>
+          </div>
+          <div class="box plain">
+            <h5>Media</h5>
+            <a class="doc" href="https://drive.google.com/drive/folders/1qpkoLWdGzjzpXTVQ7hMrxRYA-8ltFuVt"><span class="ico" style="background:#fef3e2;color:#9a5b00">DIR</span><span><b>Pictures</b><small>Drive folder</small></span></a>
+            <a class="doc" href="https://drive.google.com/file/d/1oxw41pie8kE-L_FQqUuHRTsPHlfu_NS0/view"><span class="ico" style="background:#f1ecfa;color:#5b3aa8">AUD</span><span><b>Interview audio</b><small>Recording</small></span></a>
+          </div>
+          <div class="box plain">
+            <h5>Contact</h5>
+            <a class="doc" href="mailto:lq2504148@qu.edu.qa"><span class="ico" style="background:#fdf1ea;color:#7a1230">@</span><span><b>lq2504148@qu.edu.qa</b><small>Send an email</small></span></a>
+          </div>
+        </aside>
+        <section class="list">
+          <h4>Reflections</h4>
+          <ul class="chips">
+            <li><span class="chip on">All · 11</span></li>
+            <li><span class="chip">Class · 5</span></li>
+            <li><span class="chip">Speakers &amp; more · 6</span></li>
+            <li><span class="chip">With a document · 5</span></li>
+          </ul>
+          <ol class="tl">
+            <li><div class="when"><b>23</b><span>Aug</span></div><div class="rail"></div><div class="card"><span class="k">Class reflection</span><h5><a href="#sunlit">First Class</a></h5><p>We sat in a circle on the floor, each person introduced themselves, and the room clapped. I went home and told my parents all about the day.</p></div></li>
+            <li><div class="when"><b>31</b><span>Aug</span></div><div class="rail"></div><div class="card"><span class="k">Class reflection</span><h5><a href="#sunlit">Mind Map, Mock Debate &amp; Critical Thinking</a></h5><p>A “Me” mind map put henna, football, long drives, and being the eldest sibling on one page, then a purple-versus-blue mock debate.</p></div></li>
+            <li><div class="when"><b>9</b><span>Sep</span></div><div class="rail"></div><div class="card"><span class="k">Class reflection</span><h5><a href="#sunlit">Women’s Rights Group Discussion</a></h5><p>Our group looked at homes: expectations, sources, and a discussion that got us a little fired up. There were donuts.</p></div></li>
+            <li><div class="when"><b>16</b><span>Sep</span></div><div class="rail"></div><div class="card"><span class="k">Guest speaker</span><h5><a href="#sunlit">Guest Speaker: Dr. Yousri Marzouki</a></h5><p>Digital identity, video games, and how people can seem completely different online than they are in real life.</p></div></li>
+            <li><div class="when"><b>21</b><span>Oct</span></div><div class="rail"></div><div class="card"><span class="k">Class reflection</span><h5><a href="#sunlit">Self-Awareness &amp; Personal Manifesto</a></h5><p>Writing a manifesto put into words a life lived quietly, honestly, and with purpose — success beyond titles or money.</p><div class="att"><a href="https://docs.google.com/document/d/1CH9M1CBcH40cSt9DRZ0AcwyquXsx3JV4/edit">Personal Manifesto ↗</a></div></div></li>
+          </ol>
+        </section>
+      </div>
+      <footer class="foot"><span>© Lamis Quisar · Qatar University Honors Program</span><span>Dr. Iglal · 11 reflections</span></footer>
+    </article>
+    <p class="note">Closest to the live site. A good choice when the semester should read in date order and papers stay one glance away.</p>
+  </section>
+
+  <section class="shot" id="studio">
+    <header>
+      <h2><span>02 · Studio index</span>Scan the semester as cards</h2>
+      <p>Name and monogram up top, the course quote as a headline, then a two-column gallery. Documents sit in one band under the cards.</p>
+    </header>
+    <article class="frame studio" aria-label="Studio index mockup">
+      <div class="rule" aria-hidden="true"></div>
+      <header class="mast">
+        <div class="who">
+          <div class="mono" aria-hidden="true">LQ</div>
+          <div>
+            <p class="kick">Qatar University · Honors Program</p>
+            <h3>Lamis Quisar</h3>
+            <p class="head">BBA student, planning to major in MIS</p>
+          </div>
+        </div>
+        <div class="acts">
+          <a class="btn" href="https://docs.google.com/document/d/1SnoKQqUZQyRzrMa6ZQcpy4CQgVN8qzwS/edit">CV</a>
+          <a class="btn line" href="https://www.linkedin.com/in/lamis-quisar-b82989328/">LinkedIn</a>
+        </div>
+      </header>
+      <section class="hero">
+        <p class="term">Fall 2026 · HONS 102 · Introduction to Honors · Dr. Iglal</p>
+        <h4>A semester of slowing down and connecting</h4>
+        <p class="lead">Real growth happens when curiosity meets connection and hands-on experiences — around a classroom circle, a debate table, a guest talk, a workshop or a creative stall.</p>
+        <ul class="stats">
+          <li>11 reflections</li>
+          <li>5 class sessions</li>
+          <li>6 beyond the classroom</li>
+          <li>Calligraphy, henna, baking, Doha, sunsets</li>
+        </ul>
+      </section>
+      <nav class="tabs" aria-label="Filters">
+        <a class="on" href="#studio">All</a>
+        <a href="#studio">Class</a>
+        <a href="#studio">Speakers &amp; workshops</a>
+        <a href="#studio">With a document</a>
+      </nav>
+      <div class="grid">
+        <a class="card" href="#studio"><span class="top"><span class="k class">Class</span><span class="when">23 Aug</span></span><h5>First Class</h5><p>A circle on the floor, names, something loved, something strange, and applause after every introduction.</p></a>
+        <a class="card" href="#studio"><span class="top"><span class="k class">Class</span><span class="when">31 Aug</span></span><h5>Mind Map &amp; Mock Debate</h5><p>Henna, football, beaches, and being the eldest, mapped out — then teams debating purple against blue.</p></a>
+        <a class="card" href="#studio"><span class="top"><span class="k speaker">Speaker</span><span class="when">16 Sep</span></span><h5>Dr. Yousri Marzouki</h5><p>Digital identity in the College of Education: screens, video games, and selves that shift online.</p></a>
+        <a class="card" href="#studio"><span class="top"><span class="k class">Class</span><span class="when">21 Oct</span></span><h5>Personal Manifesto</h5><p>A quiet pause on purpose, faith, and what success means beyond fame or chasing money.</p></a>
+        <a class="card" href="#studio"><span class="top"><span class="k exp">Experiential</span><span class="when">9 Nov</span></span><h5>Creative Honors Marketplace</h5><p>Tiny Arabic calligraphy pieces, a budget, prices, and a walk past the baking stall.</p></a>
+        <a class="card" href="#studio"><span class="top"><span class="k work">Workshop</span><span class="when">25 Nov</span></span><h5>Practitioner-Led Workshop</h5><p>Ms. Muneera’s 80% challenge: leave the messy graphs, and the feared outcome never arrived.</p></a>
+      </div>
+      <section class="papers">
+        <h5>Documents &amp; media</h5>
+        <div class="tiles">
+          <a class="tile" href="https://docs.google.com/document/d/1SnoKQqUZQyRzrMa6ZQcpy4CQgVN8qzwS/edit"><em>DOC</em><b>CV</b></a>
+          <a class="tile" href="https://docs.google.com/document/d/1CH9M1CBcH40cSt9DRZ0AcwyquXsx3JV4/edit"><em>DOC</em><b>Personal Manifesto</b></a>
+          <a class="tile" href="https://drive.google.com/file/d/1WjzzSdk3diGuo-KERhxorXDAfaeYAlJl/view"><em>FILE</em><b>Entrepreneurial Interview</b></a>
+          <a class="tile" href="https://drive.google.com/drive/folders/1qpkoLWdGzjzpXTVQ7hMrxRYA-8ltFuVt"><em>DIR</em><b>Pictures</b></a>
+        </div>
+      </section>
+      <p class="foot">Section L54 · lq2504148@qu.edu.qa</p>
+    </article>
+    <p class="note">Easier to skim on a laptop. The date order is still there, in the corner of each card, without a long vertical rail.</p>
+  </section>
+
+  <section class="shot" id="chapter">
+    <header>
+      <h2><span>03 · Bound chapter</span>Read it like a short book</h2>
+      <p>The overall reflection opens the page. Every entry is a line in the contents, with papers in a pocket on the side.</p>
+    </header>
+    <article class="frame chapter" aria-label="Bound chapter mockup">
+      <div class="sheet">
+        <div class="run"><span>Lamis Quisar</span><span>Honors · Fall 2026</span></div>
+        <header class="open">
+          <div class="mark" aria-hidden="true">01</div>
+          <div>
+            <p class="kicker">HONS 102 · Introduction to Honors · Dr. Iglal</p>
+            <h3>A semester of slowing down and connecting</h3>
+            <p class="by">BBA student, planning to major in MIS. Arabic calligraphy, henna, baking, drives around Doha, sunsets.</p>
+          </div>
+        </header>
+        <div class="prose">
+          <p>Looking back at this semester, what stands out most is how much this course invited us to slow down, reflect, and truly connect beyond lectures. Circle time, a “Me” mind map, debates, and guest talks made the room a place where people felt seen, not only graded.</p>
+          <p>My biggest takeaway is that real growth happens when curiosity meets connection and hands-on experiences — around a classroom circle, a debate table, a guest talk, a workshop, or a creative stall.</p>
+        </div>
+        <div class="split">
+          <section>
+            <h4>In this semester</h4>
+            <a class="row" href="#chapter"><span class="num">01</span><span class="name">First Class</span><span class="meta">Class · 23 Aug</span></a>
+            <a class="row" href="#chapter"><span class="num">02</span><span class="name">Mind Map, Mock Debate &amp; Critical Thinking</span><span class="meta">Class · 31 Aug</span></a>
+            <a class="row" href="#chapter"><span class="num">03</span><span class="name">Women’s Rights Group Discussion</span><span class="meta">Class · 9 Sep</span></a>
+            <a class="row" href="#chapter"><span class="num">04</span><span class="name">Dr. Yousri Marzouki</span><span class="meta">Speaker · 16 Sep</span></a>
+            <a class="row" href="#chapter"><span class="num">05</span><span class="name">Dr. Abdelhakim</span><span class="meta">Speaker · 21 Sep</span></a>
+            <a class="row" href="#chapter"><span class="num">06</span><span class="name">Self-Awareness &amp; Personal Manifesto</span><span class="meta">Class · 21 Oct</span></a>
+            <a class="row" href="#chapter"><span class="num">07</span><span class="name">Creative Honors Marketplace</span><span class="meta">Studio · 9 Nov</span></a>
+            <a class="row" href="#chapter"><span class="num">08</span><span class="name">Global Citizenship</span><span class="meta">Class · 18 Nov</span></a>
+            <a class="row" href="#chapter"><span class="num">09</span><span class="name">Practitioner-Led Workshop</span><span class="meta">Workshop · 25 Nov</span></a>
+            <a class="row" href="#chapter"><span class="num">10</span><span class="name">Interview Reflection</span><span class="meta">Field · Fall</span></a>
+            <a class="row" href="#chapter"><span class="num">11</span><span class="name">Debate in the Library</span><span class="meta">Field · Fall</span></a>
+          </section>
+          <aside class="pocket">
+            <h4>Papers</h4>
+            <a href="https://docs.google.com/document/d/1SnoKQqUZQyRzrMa6ZQcpy4CQgVN8qzwS/edit">CV<small>Google Doc</small></a>
+            <a href="https://docs.google.com/document/d/1CH9M1CBcH40cSt9DRZ0AcwyquXsx3JV4/edit">Personal Manifesto<small>Self-awareness</small></a>
+            <a href="https://drive.google.com/file/d/1WjzzSdk3diGuo-KERhxorXDAfaeYAlJl/view">Entrepreneurial Interview<small>Mr. Ghanim Al-Sulaiti</small></a>
+            <a href="https://docs.google.com/document/d/1ExLad8A6_32wF1LPwtdvjsHRSJAddeHZ/edit">Global Citizenship<small>Essay</small></a>
+            <a href="https://drive.google.com/drive/folders/1qpkoLWdGzjzpXTVQ7hMrxRYA-8ltFuVt">Pictures<small>Marketplace &amp; semester</small></a>
+            <a href="mailto:lq2504148@qu.edu.qa">Email<small>lq2504148@qu.edu.qa</small></a>
+          </aside>
+        </div>
+        <footer class="sheetfoot"><span>Qatar University Honors Program</span><span>1</span></footer>
+      </div>
+    </article>
+    <p class="note">The most reading-first option. It suits a faculty reviewer who wants the overall reflection before the list of entries.</p>
+  </section>
+</main>
+</body>
+</html>
