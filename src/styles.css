@@ -16,10 +16,11 @@
   --info:#e8f0fe;--note:#fef3e2;--field:#dccbc4;--on-m:#fff;--dashed:#d9aa96;--shadow:rgba(44,24,18,.16);--scrim:rgba(29,26,28,.45);
   --serif:"Young Serif",Georgia,serif;--sans:Figtree,system-ui,sans-serif;
   --r:14px;--r-sm:10px;--indent:0px;
+  --sky:clamp(96px,6vw + 40px,120px);   /* skyline height: ~96px on phones, ~117px at 1280 */
 }
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html{scroll-padding-top:24px;background:var(--board)}
+html{scroll-padding-top:24px;background:var(--board);-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--board);color:var(--ink);font:17px/1.6 var(--sans);overflow-x:clip;caret-color:var(--m);scrollbar-color:var(--rule2) transparent}
 ::selection{background:var(--m);color:var(--on-m)}
 h1,h2,h3,h4{font-family:var(--serif);font-weight:400;line-height:1.15;margin:0;text-wrap:balance;color:var(--ink)}
@@ -42,9 +43,9 @@ button{font:inherit;cursor:pointer}
 
 /* ---------- banner (home) and compact bar (other pages) ---------- */
 .banner{background:var(--sun);position:relative;overflow:hidden}
-.banner .sky{position:absolute;inset:auto 0 0 0;width:100%;height:84px}
+.banner .sky{position:absolute;inset:auto 0 -8px 0;width:100%;height:var(--sky)}
 .sky .sun{fill:var(--sun2)}.sky .city{fill:var(--m)}
-.hero{position:relative;display:flex;flex-wrap:wrap;gap:14px 28px;justify-content:space-between;align-items:flex-end;padding-top:26px;padding-bottom:100px}
+.hero{position:relative;display:flex;flex-wrap:wrap;gap:14px 28px;justify-content:space-between;align-items:flex-end;padding-top:26px;padding-bottom:calc(var(--sky) + 8px)}
 .hero h1{font-size:clamp(30px,4vw,42px);color:var(--m2)}
 .head{margin-top:6px;font-size:17px;color:var(--head)}
 .head span{display:block;font-size:14px;margin-top:2px}
@@ -273,23 +274,58 @@ body.admin .toc .row{padding-right:84px}
 .attached span{flex:1;line-height:1.3}.attached small{display:block;font-weight:500;font-size:13px;color:var(--mute2)}
 .attached .go{width:15px;height:15px;color:var(--m)}
 
-/* ---------- motion: one authored moment (sunrise) + quiet feedback ---------- */
+/* ---------- phones: nothing small enough to squint at ----------
+   Body copy stays at 17px+; secondary lines (dates, file types, counts, captions) step up to 14–16px,
+   since a phone is held farther from tiny type than a laptop screen is. */
+@media(max-width:600px){
+  .head span,.brand small,.menu small,.file small,.pn small,.attached small,.chip .n{font-size:14px}
+  .row .meta,.count,.month>h3,.titlerow h2 .n,.pocket h2 .n,.foot,.closing small{font-size:15px}
+  .meta,.crumbs ol,.earlier,.jump a,.picker summary,.file small.blurb,.chip{font-size:15.5px}
+  .ex,.file .t,.attached a,.links a,.mail,.more,.pn a,.btn,.menu b,.empty,.small-prose{font-size:16px}
+  .name{font-size:17.5px}
+  .ex{line-height:1.5}
+  .small-prose{line-height:1.6}
+}
+
+/* ---------- motion: one authored moment (sunrise over Doha) + quiet feedback ----------
+   Focal: on the home page the skyline rises out of the ground, then the sun comes up behind it.
+   Continuity: page cross-fade; filtered reflections settle in as a short, capped stagger.
+   Feedback: arrows lean the way their link goes; a reading line tracks progress on long pages.
+   Everything is visible by default; only transform/opacity animate (cheap, no layout work). */
+.sky .city{transform-box:view-box;transform-origin:50% 100%}
+@keyframes cityrise{from{transform:translateY(22%)}to{transform:none}}
 @keyframes rise{from{transform:translateY(34px)}to{transform:translateY(0)}}
 @keyframes glow{from{opacity:.55}to{opacity:1}}
-.banner:not(.compact) .sky .sun{transform-box:fill-box;transform-origin:center;animation:rise 1.4s cubic-bezier(.16,1,.3,1) .1s both,glow 1.4s ease-out .1s both}
+.banner:not(.compact) .sky .city{animation:cityrise .9s cubic-bezier(.16,1,.3,1) both}
+.banner:not(.compact) .sky .sun{transform-box:fill-box;transform-origin:center;animation:rise 1.4s cubic-bezier(.16,1,.3,1) .35s both,glow 1.4s ease-out .35s both}
 @keyframes drop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .picker[open] .menu{animation:drop .18s cubic-bezier(.16,1,.3,1)}
-@keyframes fadein{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
-.entry.fx{animation:fadein .22s cubic-bezier(.16,1,.3,1)}
-.chip{transition:background-color .15s,color .15s,border-color .15s}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.entry.fx{animation:fadein .28s cubic-bezier(.16,1,.3,1) calc(var(--i,0) * 35ms) both}
+.chip{transition:background-color .15s,color .15s,border-color .15s,transform .12s}
+.chip:active{transform:scale(.97)}
+/* arrows lean toward where the link goes */
+.btn .i,.file .go,.attached .go,.more [data-i=right],.closing [data-i=right],.pn .i,.links .i,.menu .all .i,.crumbs .back{transition:transform .18s cubic-bezier(.16,1,.3,1)}
+a:is(:hover,:focus-visible)>[data-i=ext],a:is(:hover,:focus-visible) .go{transform:translate(2px,-2px)}
+a:is(:hover,:focus-visible)>[data-i=right]{transform:translateX(3px)}
+a:is(:hover,:focus-visible)>[data-i=left]{transform:translateX(-3px)}
+/* reading line: how far through a reflection you are (scroll-linked; absent where unsupported) */
+@keyframes readline{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@supports (animation-timeline:scroll()){
+  body:has(.doc-body>.prose)::before{content:"";position:fixed;inset:0 0 auto 0;height:3px;z-index:25;background:var(--m);transform:scaleX(0);transform-origin:0 50%;pointer-events:none;
+    animation:readline linear both;animation-timeline:scroll(root block)}
+}
 @view-transition{navigation:auto}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.2s}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
+  .banner:not(.compact) .sky .city{animation:none}
   .banner:not(.compact) .sky .sun{animation:glow .6s ease-out both}   /* no movement; a gentle brighten stays */
-  .picker[open] .menu,.entry.fx{animation-name:fade}
+  .picker[open] .menu,.entry.fx{animation-name:fade;animation-delay:0s}
   @keyframes fade{from{opacity:0}to{opacity:1}}
-  .picker .cv{transition:none}
+  .picker .cv,.chip,.btn .i,.file .go,.attached .go,.more [data-i=right],.closing [data-i=right],.pn .i,.links .i,.menu .all .i,.crumbs .back{transition:none}
+  a:is(:hover,:focus-visible)>[data-i],a:is(:hover,:focus-visible) .go{transform:none}
+  .chip:active{transform:none}
   @view-transition{navigation:none}
 }
 

@@ -47,7 +47,7 @@ const P = {
   'md-link': '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/>',
 };
-export const icon = (n, cls = "i") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${P[n] || P.link}</svg>`;
+export const icon = (n, cls = "i") => `<svg class="${cls}" data-i="${n}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${P[n] || P.link}</svg>`;
 const NEWTAB = '<span class="sr"> (opens in a new tab)</span>';
 const ext = (u, inner, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${esc(u)}" target="_blank" rel="noopener">${inner}${NEWTAB}</a>`;
 const edBtn = (ctx, act, id, label = "Edit") => ctx.admin ? `<button type="button" class="eb" data-act="${act}" data-id="${esc(id || "")}">${label}</button>` : "";
@@ -116,7 +116,7 @@ function skyline() {
     "H786V50h22V92H818V38l26-8V92H856V58h18V92",              // towers
     "H1060V80h24v12H1130V72h16v20H1220V84h30v8H1320V78h20v14H1440V120H0z",
   ].join("");
-  return `<svg class="sky" viewBox="0 0 1440 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><circle cx="950" cy="96" r="54" class="sun"/><path d="${city}" class="city"/></svg>`;
+  return `<svg class="sky" viewBox="0 0 1440 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><circle cx="896" cy="96" r="54" class="sun"/><path d="${city}" class="city"/></svg>`;
 }
 const SKY = skyline();
 export function banner(S, ctx) {
