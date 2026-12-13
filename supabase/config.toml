@@ -13,5 +13,8 @@ enable_refresh_token_rotation = true
 enable_signup = false
 otp_expiry = 3600
 
+# New projects sign sessions with asymmetric keys (ECC/RSA). The platform's "Verify JWT with
+# legacy secret" check would reject them, so it is OFF; the function verifies every token itself
+# with getClaims (JWKS) and publish_site() re-checks the allowlist in the database.
 [functions.publish]
-verify_jwt = true
+verify_jwt = false

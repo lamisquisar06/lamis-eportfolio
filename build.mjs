@@ -32,8 +32,8 @@ const clip = (s, n = 155) => { s = String(s || "").replace(/\s+/g, " ").trim(); 
 const jsonForScript = o => JSON.stringify(o).replace(/</g, "\\u003c");
 
 function shell(S, r, path, updatedAt) {
-  const ctx = { L, admin: false };
-  const desc = r.view === "detail" ? clip(r.refl.body?.[0]) : r.view === "overall" ? clip(r.course.overall?.[0]) : clip(r.course?.summary || S.owner.about);
+  const ctx = { L, admin: false, view: r.view };
+  const desc = r.view === "detail" ? clip(r.refl.body?.[0]) : r.view === "overall" ? clip(r.course.overall?.[0]) : r.view === "documents" ? clip(`Documents and media for ${r.course.term} ${r.course.code}.`) : clip(r.course?.summary || S.owner.about);
   const canon = SITE ? SITE + path : "";
   const cfg = { supabaseUrl: ENV.SUPABASE_URL || "", publishableKey: KEY, base: BASE };
   const upd = updatedAt ? new Date(updatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
@@ -49,15 +49,18 @@ ${canon ? `<link rel="canonical" href="${R.esc(canon)}">` : ""}
 <meta property="og:description" content="${R.esc(desc)}">
 <meta property="og:type" content="${r.view === "detail" ? "article" : "website"}">
 ${r.view === "404" || r.view === "admin" ? '<meta name="robots" content="noindex">' : ""}
+<meta name="theme-color" content="#f9cdb0">
 <link rel="preload" href="${BASE}assets/fonts/figtree-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="${BASE}assets/fonts/young-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${BASE}assets/styles.css">
 <script id="site-config" type="application/json">${jsonForScript(cfg)}</script>
+<link rel="modulepreload" href="${BASE}assets/routes.js">
 <script type="module" src="${BASE}assets/app.js"></script>
 </head>
 <body>
 <a class="skip" href="#app">Skip to content</a>
 <div id="abar"></div>
-<header class="banner" id="banner">${R.banner(S, ctx)}</header>
+<header class="banner${r.view === "home" ? "" : " compact"}" id="banner">${R.banner(S, ctx)}</header>
 <main id="app" class="wrap">${R.renderMain(S, r, ctx)}</main>
 <footer><div class="wrap"><span id="foot">© ${R.esc(S.owner.name)} · Qatar University Honors Program</span><span id="upd">${upd ? "Last updated " + upd : ""}</span></div></footer>
 <dialog id="dlg"><form class="dlg" id="dlgf" method="dialog"></form></dialog>
@@ -113,13 +116,15 @@ for (const [i, c] of S.courses.entries()) {
   if (i === 0) await page("index.html", { view: "home", course: c }, BASE);
   else await page(`semesters/${c.id}/index.html`, { view: "home", course: c }, `${BASE}semesters/${encodeURIComponent(c.id)}/`);
   await page(`semesters/${c.id}/overall/index.html`, { view: "overall", course: c }, `${BASE}semesters/${encodeURIComponent(c.id)}/overall/`);
+  await page(`semesters/${c.id}/documents/index.html`, { view: "documents", course: c }, `${BASE}semesters/${encodeURIComponent(c.id)}/documents/`);
   for (const r of c.reflections) await page(`reflections/${r.id}/index.html`, { view: "detail", course: c, refl: r }, `${BASE}reflections/${encodeURIComponent(r.id)}/`);
 }
+await page("semesters/index.html", { view: "semesters" }, `${BASE}semesters/`);
 await page("404.html", { view: "404" }, `${BASE}404.html`);
 await put("admin/index.html", shell(S, { view: "admin" }, `${BASE}admin/`, updatedAt));
 
 await mkdir(join(OUT, "assets"), { recursive: true });
-for (const f of ["styles.css", "render.js", "app.js", "admin.js"]) await copyFile(join("src", f), join(OUT, "assets", f));
+for (const f of ["styles.css", "routes.js", "render.js", "app.js", "admin.js"]) await copyFile(join("src", f), join(OUT, "assets", f));
 for (const dir of ["vendor", "fonts"]) {
   await mkdir(join(OUT, "assets", dir), { recursive: true });
   for (const f of await readdir(join("src", dir))) await copyFile(join("src", dir, f), join(OUT, "assets", dir, f));

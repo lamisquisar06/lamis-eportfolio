@@ -1,6 +1,8 @@
 // publish — copies the draft to the public table, then triggers a static rebuild.
-// Auth: the caller's Supabase session (JWT). Supabase verifies the JWT before this runs
-// (keep verify_jwt on); publish_site() then checks the email is on site_admins.
+// Auth: the caller's Supabase session (JWT), verified HERE with getClaims (works with the new
+// asymmetric signing keys). Deploy with "Verify JWT with legacy secret" OFF (verify_jwt = false):
+// the legacy check rejects tokens signed by the new keys. publish_site() then re-checks the
+// caller's email against site_admins inside the database.
 // The function never uses the service-role key: it acts with the caller's own rights.
 // Secrets: DEPLOY_HOOK_URL (Netlify/Vercel build hook), SITE_ORIGIN (https://your-site, for CORS).
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";

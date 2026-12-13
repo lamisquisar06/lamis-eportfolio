@@ -132,9 +132,10 @@ async function removeIfUnused(url) {
 
 /* ---------- render ---------- */
 function render() {
-  const ctx = { L, admin: !preview };
   const r = R.route(S, location.pathname, L);
+  const ctx = { L, admin: !preview, view: r.view };
   document.body.classList.toggle("admin", ctx.admin);
+  $("#banner").className = "banner" + (r.view === "home" ? "" : " compact");
   $("#banner").innerHTML = R.banner(S, ctx);
   $("#app").innerHTML = R.renderMain(S, r, ctx);
   document.title = R.pageTitle(S, r);
@@ -154,7 +155,7 @@ const field = (name, label, val, o = {}) => `<label class="f">${label}${o.area ?
 const select = (name, label, val, opts) => `<label class="f">${label}<select name="${name}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === val ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
 let onSubmit = null, onDelete = null;
 function openForm(title, body, submitLabel, handler, del) {
-  dlgf().innerHTML = `<header><h2>${esc(title)}</h2><button type="button" class="x" data-close aria-label="Close">×</button></header><div class="bd">${body}</div>
+  dlgf().innerHTML = `<header><h2>${esc(title)}</h2><button type="button" class="x" data-close aria-label="Close">${R.icon("close")}</button></header><div class="bd">${body}</div>
 <footer>${del ? `<button type="button" class="danger" data-del>Delete</button>` : "<span></span>"}<span style="display:flex;gap:8px">${submitLabel ? `<button type="button" class="btn line" data-close>Cancel</button><button type="submit" class="btn">${esc(submitLabel)}</button>` : `<button type="button" class="btn line" data-close>Close</button>`}</span></footer>`;
   onSubmit = handler; onDelete = del; dlg().showModal();
   const first = dlgf().querySelector(".bd input:not([type=file]):not([type=checkbox]), .bd textarea"); if (first) first.focus();
@@ -239,23 +240,23 @@ function detectType(url, mime) {
   return "link";
 }
 function editDoc(id, section) {
-  const c = course(), isNew = !id, d = isNew ? { id: "", section: section || "documents", type: "link", title: "", blurb: "", url: "" } : c.documents.find(x => x.id === id);
+  const c = course(), isNew = !id, d = isNew ? { id: "", section: section || "documents", type: "link", title: "", label: "", blurb: "", url: "" } : c.documents.find(x => x.id === id);
   const linkedTo = c.reflections.find(r => (r.docIds || []).includes(d.id)), stored = !isNew && storagePath(d.url);
   openForm(isNew ? (d.section === "media" ? "Add media" : "Add a document or link") : "Edit item",
     `<div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-tab="link">Paste a link</button><button type="button" role="tab" aria-selected="false" data-tab="file">Upload a file</button></div>
 <div data-pane="link">${field("url", "Link", d.url, { type: "url", ph: "https://docs.google.com/…" })}<div id="det" class="hint" hidden></div></div>
 <div data-pane="file" hidden><label class="f">File<input name="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,audio/mpeg,audio/mp4,audio/wav,video/mp4,.docx,.pptx"><small>Up to 25 MB: photos, PDFs, audio, video, Word or PowerPoint.</small></label></div>
-${field("title", "Title", d.title, { req: 1 })}${field("blurb", "Short description", d.blurb, { help: "Optional" })}
+${field("title", "Title", d.title, { req: 1 })}${field("label", "What it is", d.label || "", { help: "Optional, e.g. Essay, Report or Photo album. Shown instead of the file type." })}${field("blurb", "Short description", d.blurb, { help: "Optional" })}
 <div class="row2">${select("section", "Shows under", d.section, [["documents", "Documents"], ["media", "Media"]])}${select("type", "Type", d.type, Object.entries(TYPE).map(([k, v]) => [k, v[3]]))}</div>
 ${select("refl", "Attach to reflection", linkedTo ? linkedTo.id : "", [["", "None"], ...R.sorted(c).map(r => [r.id, r.title])])}
-${isNew ? "" : `<div class="f">Position in the list<span class="mv"><button type="button" data-act="up" data-id="${esc(d.id)}" aria-label="Move up">↑</button><button type="button" data-act="down" data-id="${esc(d.id)}" aria-label="Move down">↓</button></span><small>Moves right away and saves.</small></div>`}
+${isNew ? "" : `<div class="f">Position in the list<span class="mv"><button type="button" data-act="up" data-id="${esc(d.id)}" aria-label="Move up">${R.icon("up")}</button><button type="button" data-act="down" data-id="${esc(d.id)}" aria-label="Move down">${R.icon("down")}</button></span><small>Moves right away and saves.</small></div>`}
 ${stored ? `<label class="checks" style="flex-direction:row"><input type="checkbox" name="purge" checked> Also delete the uploaded file when I delete this item</label>` : ""}`,
     isNew ? "Add" : "Save", async f => {
       const old = d.url; let url = f.url.trim(), type = f.type;
       const file = f._all.get("file");
       if (file && file.size) { url = await upload(file); if (!url) return false; type = detectType("", file.type); }
       if (!safeUrl(url)) { toast("Add a link that starts with https://, or upload a file."); return false; }
-      Object.assign(d, { url: safeUrl(url), type, title: f.title.trim(), blurb: f.blurb.trim(), section: f.section });
+      Object.assign(d, { url: safeUrl(url), type, title: f.title.trim(), label: f.label.trim().slice(0, 40), blurb: f.blurb.trim(), section: f.section });
       if (isNew) { d.id = uid(d.title); c.documents.push(d); }
       c.reflections.forEach(r => { r.docIds = (r.docIds || []).filter(x => x !== d.id); if (r.id === f.refl) r.docIds.push(d.id); });
       render(); if (await save(isNew ? "Added " + d.title : "Edited " + d.title) && old && old !== d.url) removeIfUnused(old);

@@ -16,6 +16,7 @@ supabase/migrations/…sql       tables, row-level security, functions, storage,
 supabase/functions/publish/    copies draft → published, triggers the rebuild
 supabase/tests/                29 security tests you can run on a local PostgreSQL
 netlify.toml / vercel.json     build + security headers
+DEPLOYMENT.md                  go-live guide (do it yourself, or ask Claude)
 SECURITY.md                    threat model, controls, remaining risks
 docs/01_Support.md             maintenance calendar, support dates, upgrades, troubleshooting
 docs/02_Dependencies.md        every service, account, library and secret the project relies on
@@ -35,35 +36,13 @@ Owner ──email link──▶ Supabase Auth ──session──▶ editor (adm
 Visitors ─▶ static HTML + copied files only (never touch Supabase)
 ```
 
-## Setup (about 20 minutes)
+## Go live
 
-### 1. Supabase
-1. **Create a project.**
-2. **SQL editor:** run `supabase/migrations/20261212000000_site_cms_init.sql`. Then add the owner:
-   ```sql
-   insert into public.site_admins (email) values ('owner@example.com');
-   ```
-3. **Authentication → Users → Add user:** create the owner with the same email ("Send invitation" or "Create user").
-4. **Authentication → Sign In / Providers:**
-   - Turn **off** "Allow new users to sign up".
-   - Keep Email enabled.
-   - Leave "Allow anonymous sign-ins" off.
-5. **Authentication → URL Configuration:**
-   - Site URL: `https://<your-site>`.
-   - Redirect URLs: `https://<your-site>/admin/`.
-6. **Authentication → Emails → SMTP Settings:** set up a real email provider (Resend, Postmark, Amazon SES…). The built-in sender is for testing only: it sends very few emails per hour and to team members only.
-7. **Deploy the publish function** (Supabase CLI):
-   ```bash
-   supabase functions deploy publish          # keep JWT verification ON (the default)
-   supabase secrets set SITE_ORIGIN=https://<your-site> DEPLOY_HOOK_URL=<build hook from step 2.3>
-   ```
+Two ways, both in **[DEPLOYMENT.md](DEPLOYMENT.md)**:
+- **A. Do it yourself:** follow the phases in DEPLOYMENT.md, with a check after each.
+- **B. Ask Claude to do it:** sign in to Supabase, GitHub and Netlify/Vercel in your browser, connect the Supabase connector, and ask Claude to deploy. It stops for your approval, or for you to paste secrets.
 
-### 2. Hosting (Netlify shown; Vercel works the same with `vercel.json`)
-1. **Put this folder in a Git repo** and import it in Netlify. The build settings come from `netlify.toml`.
-2. **Site settings → Environment variables:**
-   - `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (Settings → API Keys, starts with `sb_publishable_`): both public by design. Don't use the legacy `anon` key; Supabase is retiring it.
-   - `SITE_URL`: `https://<your-site>`.
-3. **Build & deploy → Build hooks:** create one and copy its URL into `DEPLOY_HOOK_URL` (step 1.7).
+Suggested names for this site: Supabase project `honors-eportfolio`; Netlify site `lamis-eportfolio`.
 
 ### 3. Use it
 - **Owner:** open `https://<your-site>/admin/`, enter the email, then open the link in the same browser. Edits save as drafts. **Publish changes** updates the public site in about a minute.

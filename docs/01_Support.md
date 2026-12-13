@@ -155,7 +155,7 @@ npm run preview          # then open http://localhost:8080
 - **Restore everything from scratch:**
   1. Create a new Supabase project.
   2. Put the backup into the migration: `python3 tools/embed_seed.py . backups/content-YYYY-MM-DD.json`.
-  3. Run the migration, then follow the README.
+  3. Follow DEPLOYMENT.md from Phase 2.
 
 ---
 

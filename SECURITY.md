@@ -32,7 +32,7 @@
 
 **Publish function.**
 - Runs with the caller's own JWT and never uses a secret (or legacy service-role) key.
-- JWT verification is on at the platform, and the database function re-checks the allowlist.
+- The function verifies every token itself with `getClaims` (the new asymmetric signing keys, via JWKS). The platform's legacy-secret check is off, because it would reject tokens signed by the new keys. The database function then re-checks the allowlist.
 - Only the configured site origin is allowed (CORS check plus an origin check).
 
 **Build.** Uploaded files are copied into `dist/files/` and the pages point at the copies. A storage path with anything other than letters, digits, `.`, `-` or `_` (for example `..`) stops the build, as does a failed download or a file over 30 MB. Links are limited to `https://` or same-site paths (`/…`, never `//host` or `javascript:`).

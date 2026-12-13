@@ -1,36 +1,35 @@
-// Public script: the page is already complete HTML. This adds the reflection filters and
-// "Show all", and loads the editor (admin.js) only for the owner: on /admin/, or when this
-// browser holds a Supabase session. Visitors never download the editor or the Supabase library.
-import * as R from "./render.js";
+// Public script. Pages are complete HTML without it. It adds the reflection filters
+// (with a spoken result count) and loads the owner editor only on /admin/ or when this
+// browser holds a Supabase session. Visitors never download the editor or supabase-js.
+import { links, route } from "./routes.js";
 
 let CFG = {};
 try { CFG = JSON.parse(document.getElementById("site-config")?.textContent || "{}"); } catch (e) {}
-const L = R.links(CFG.base || "/");
+const L = links(CFG.base || "/");
+const LABEL = { all: "", class: " in class", beyond: " beyond class", docs: " with documents" };
+let filter = "all";
 
-let filter = "all", showAll = false;
 export function applyFilter() {
-  const items = [...document.querySelectorAll(".tl li[data-kind]")];
+  const items = [...document.querySelectorAll(".entry[data-kind]")];
   if (!items.length) return;
   let shown = 0;
-  items.forEach(li => {
+  for (const li of items) {
     const ok = filter === "all" || (filter === "docs" ? li.dataset.docs === "1" : li.dataset.kind === filter);
-    const vis = ok && (showAll || filter !== "all" || shown < 8);
-    if (ok) shown++;
-    li.classList.toggle("hide", !vis);
-  });
-  document.querySelectorAll(".chip[data-f]").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.f === filter)));
-  const more = document.querySelector("[data-act=showall]");
-  if (more) more.hidden = showAll || filter !== "all" || items.length <= 8;
+    li.hidden = !ok; if (ok) shown++;
+  }
+  // hide month headings with nothing left under them
+  for (const g of document.querySelectorAll("[data-group]")) g.hidden = !g.querySelector(".entry:not([hidden])");
+  for (const c of document.querySelectorAll(".chip[data-f]")) c.setAttribute("aria-pressed", String(c.dataset.f === filter));
+  const count = document.getElementById("count");
+  if (count) count.textContent = filter === "all" ? `Showing all ${items.length} reflections` : `Showing ${shown} of ${items.length} reflections${LABEL[filter]}`;
 }
 document.addEventListener("click", e => {
-  const f = e.target.closest("[data-f]");
-  if (f) { filter = f.dataset.f; showAll = false; applyFilter(); return; }
-  if (e.target.closest("[data-act=showall]")) { showAll = true; applyFilter(); }
+  const f = e.target.closest(".chip[data-f]");
+  if (f) { filter = f.dataset.f; applyFilter(); }
 });
-applyFilter();
 
 function ownerHere() {
-  if (R.route({ courses: [] }, location.pathname, L).view === "admin") return true;
+  if (route({ courses: [] }, location.pathname, L).view === "admin") return true;
   try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch (e) { return false; }
 }
 if (CFG.supabaseUrl && CFG.publishableKey && ownerHere()) {
