@@ -62,11 +62,30 @@ The seed file only fills a **new** Supabase project the first time. Changing it 
    insert into public.site_admins (email) values ('new.person@example.com');
    ```
 2. **Create their login:** **Authentication → Users → Add user → Create new user**, same email, tick **Auto Confirm User**. Sign-ups are off, so this step is required.
-3. **Email check:** Supabase's built-in email only reaches members of your Supabase organization. For anyone else (for example a `@qu.edu.qa` address), set up custom SMTP first (go-live Part 13).
+3. **Email check:** see "Email limits" just below. Without custom SMTP, a new admin who isn't in your Supabase organization never gets the sign-in email.
 
 ✔ They open `/admin/`, request a sign-in link, and can edit straight away.
 
 > Both steps are needed. An allowed email with no login can't sign in, and a login with no allowed email can sign in but can't save or publish.
+
+### Email limits
+
+> 🎯 Every sign-in is an email. If the email doesn't arrive, nobody can edit.
+
+| | Built-in Supabase email (default) | Custom SMTP (go-live Part 13) |
+|---|---|---|
+| **Who receives it** | Only members of your Supabase **organization** (Organization settings → **Team**). Anyone else gets "Email address not authorized" and nothing is sent. | Anyone |
+| **How many** | **2 emails per hour** for the whole project, and Supabase can lower this without notice | 30 per hour to start. Change it in Authentication → **Rate Limits**. |
+| **Meant for** | Testing only | Real use |
+
+Applies to both setups:
+- Each sign-in link, invite and resend is one email.
+- The same person can get at most **one email every 60 seconds**.
+- Over the limit, sign-in fails with "email rate limit exceeded" (it clears within the hour).
+
+What this means here: with the built-in email, two sign-in attempts in an hour use up the limit, and a QU address that isn't in the Supabase organization never receives a link. **Set up custom SMTP before giving the site to anyone else.**
+
+Source: [Supabase: Send emails with custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) (checked 13 Dec 2026; check again yearly).
 
 ### Remove
 1. SQL Editor:
@@ -83,6 +102,23 @@ The seed file only fills a **new** Supabase project the first time. Changing it 
 > 🎯 Every page is generated, so edit the source files and let the build make the pages.
 
 **Never edit `dist/`** (for example `dist/index.html`). `node build.mjs` deletes `dist/` and creates it again on every build and every Publish, so any edit there is lost. `dist/` is in `.gitignore`.
+
+### The home page (`index.html`)
+
+There is no `index.html` file to edit in the source. The build writes `dist/index.html` from these pieces:
+
+| Part of the home page | Where it comes from |
+|---|---|
+| `<head>`: title, description, fonts, security config, scripts | `build.mjs` → `shell()` |
+| Top banner: name, headline, interests, CV/LinkedIn buttons, skyline | `src/render.js` → `banner()` |
+| Middle: semester switcher, course summary, overall reflection, filters, timeline, Documents / Media / Contact boxes | `src/render.js` → `home()` |
+| Footer: copyright, "Last updated" | `build.mjs` → `shell()` (the `<footer>` line) |
+| Look of all of it | `src/styles.css` |
+| The **words** inside it (name, summary, reflections, links) | **Not the code.** Editor → Publish. |
+
+The other pages work the same way: `detail()` builds each reflection page, `overall()` the overall reflection, `documentsPage()` the documents page, `semestersPage()` the semesters list and `notFound()` the 404 page. All of them are in `src/render.js`.
+
+> Example: to rename the footer text, edit the `<footer>` line in `build.mjs`. To move the Documents box above the course summary, edit `home()` in `src/render.js`. Then test locally and push.
 
 ### Where to edit
 
