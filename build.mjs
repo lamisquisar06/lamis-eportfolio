@@ -49,7 +49,7 @@ ${canon ? `<link rel="canonical" href="${R.esc(canon)}">` : ""}
 <meta property="og:description" content="${R.esc(desc)}">
 <meta property="og:type" content="${r.view === "detail" ? "article" : "website"}">
 ${r.view === "404" || r.view === "admin" ? '<meta name="robots" content="noindex">' : ""}
-<meta name="theme-color" content="#3c1424">
+<meta name="theme-color" content="#f9cdb0">
 <link rel="preload" href="${BASE}assets/fonts/figtree-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="${BASE}assets/fonts/young-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${BASE}assets/styles.css">
@@ -60,11 +60,11 @@ ${r.view === "404" || r.view === "admin" ? '<meta name="robots" content="noindex
 <body>
 <a class="skip" href="#app">Skip to content</a>
 <div id="abar"></div>
-<div class="desk"><div class="sheet">
-<header class="runhead" id="banner">${R.banner(S, ctx)}</header>
-<main id="app">${R.renderMain(S, r, ctx)}</main>
-<footer class="sheetfoot"><span id="foot">© ${R.esc(S.owner.name)} · Qatar University Honors Program</span><span id="upd">${upd ? "Last updated " + upd : ""}</span></footer>
-</div></div>
+<div class="frame">
+<header class="banner${r.view === "home" ? "" : " compact"}" id="banner">${R.banner(S, ctx)}</header>
+<main id="app" class="wrap">${R.renderMain(S, r, ctx)}</main>
+<footer class="foot"><div class="wrap"><span id="foot">© ${R.esc(S.owner.name)} · Qatar University Honors Program</span><span id="upd">${upd ? "Last updated " + upd : ""}</span></div></footer>
+</div>
 <dialog id="dlg"><form class="dlg" id="dlgf" method="dialog"></form></dialog>
 <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
 </body>

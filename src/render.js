@@ -99,13 +99,33 @@ export const plain = src => {
     .replace(/\*\*(.+?)\*\*/g, "$1").replace(/(^|[^\w])[*_](\S(?:.*?\S)?)[*_](?!\w)/g, "$1$2").replace(/\s+/g, " ").trim();
 };
 
-/* ---------- running head (top of the sheet) ---------- */
+/* ---------- banner: sunset + generated skyline (home), compact bar (other pages) ---------- */
+function skyline() {
+  // sparse, varied buildings on a solid base band; sun rising behind the band on the right
+  let x = 60, d = "M0 120V92", seed = 11;
+  const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  while (x < 1000) {
+    const w = 22 + Math.round(rnd() * 30), h = 16 + Math.round(rnd() * 40), spire = rnd() > .6, top = 92 - h;
+    d += `H${x}V${top}` + (spire ? `l${w / 2} -${8 + Math.round(rnd() * 10)}l${w / 2} ${8 + Math.round(rnd() * 10)}` : `h${w}`) + `V92`;
+    x += w + 38 + Math.round(rnd() * 70);
+  }
+  return `<svg class="sky" viewBox="0 0 1440 120" preserveAspectRatio="xMinYMax slice" aria-hidden="true" focusable="false"><circle cx="1180" cy="98" r="58" class="sun"/><path d="${d}H1440V120z" class="city"/></svg>`;
+}
+const SKY = skyline();
 export function banner(S, ctx) {
-  const c = ctx.course, L = ctx.L;
-  let right = `<span>Honors E-Portfolio</span>`;
-  if (c && ctx.view === "home") right = S.courses.length > 1 ? `<a href="${L.semesters}">Semester ${chapterNo(S, c)} of ${S.courses.length}</a>` : `<span>Honors · ${esc(c.term)}</span>`;
-  else if (c) right = `<a href="${L.course(S, c.id)}">${esc(c.term)} · ${esc(c.code)}</a>`;
-  return `<nav class="run" aria-label="Portfolio"><a href="${L.base}"${ctx.view === "home" ? ' aria-current="page"' : ""}>${esc(S.owner.name)}</a>${right}</nav>`;
+  const o = S.owner, cv = safeUrl(o.cvUrl), li = safeUrl(o.linkedin);
+  const acts = `${cv ? ext(cv, `View CV ${icon("ext")}`, "btn") : ""}${li ? ext(li, `LinkedIn ${icon("ext")}`, "btn light") : ""}${edBtn(ctx, "profile", "", "Edit profile")}`;
+  if (ctx.view !== "home") return `<div class="wrap bar"><a class="brand" href="${ctx.L.base}">${esc(o.name)}<small>Honors E-Portfolio · Qatar University</small></a><div class="acts">${acts}</div></div>`;
+  return `${SKY}<div class="wrap hero"><div><h1>${esc(o.name)}</h1><p class="head">${esc(o.headline)}<span>Honors Program E-Portfolio · Qatar University</span></p></div><div class="acts">${acts}</div></div>`;
+}
+
+/* ---------- semester picker: a dropdown of links (works without JavaScript) ---------- */
+function picker(S, c, ctx) {
+  const many = S.courses.length > 1;
+  if (!many && !ctx.admin) return "";
+  return `<details class="picker"><summary><span class="sr">Semester: </span>${esc(c.term)} · ${esc(c.code)}${icon("chev", "i cv")}<span class="sr"> (choose another semester)</span></summary>
+<div class="menu"><ul>${S.courses.map(k => `<li><a href="${ctx.L.course(S, k.id)}"${k.id === c.id ? ' aria-current="page"' : ""}><b>${esc(k.term)} · ${esc(k.code)}</b><small>${esc(k.title)} · ${k.reflections.length} reflections</small></a></li>`).join("")}</ul>
+${many ? `<a class="all" href="${ctx.L.semesters}">All semesters ${icon("right")}</a>` : ""}${ctx.admin ? `<button type="button" class="add" data-act="newcourse">+ Add semester</button>` : ""}</div></details>`;
 }
 
 /* ---------- pieces ---------- */
@@ -125,9 +145,6 @@ ${shown.length ? `<ul class="files">${shown.map(d => fileRow(c, d, ctx)).join(""
 ${list.length > shown.length ? `<a class="more" href="${ctx.L.documents(c.id)}">All ${list.length} ${key} ${icon("right")}</a>` : ""}
 ${ctx.admin ? `<button type="button" class="add" data-act="newdoc" data-id="${key}">+ Add ${key === "media" ? "photo, audio or video" : "document or link"}</button>` : ""}</section>`;
 }
-const open = (mark, title, sub, ctx, act, extra = "") => `<header class="open${mark ? "" : " nomark"}">${mark ? `<p class="mark" aria-hidden="true">${mark}</p>` : ""}<div>
-<div class="titlerow"><h1>${title}</h1>${act ? edBtn(ctx, act[0], act[1]) : ""}</div>${sub ? `<p class="sub">${sub}</p>` : ""}${extra}</div></header>`;
-
 function entry(c, r, i, ctx) {
   const f = fmtDate(r.date), att = docsOf(c, r), ex = plain(r.body);
   const meta = [esc(KIND_SHORT[r.kind] || "Reflection"), f ? `<time datetime="${esc(r.date)}">${f.day} ${f.mon}</time>` : ""].filter(Boolean).join(" · ");
@@ -136,41 +153,39 @@ function entry(c, r, i, ctx) {
 <span class="meta">${meta}${att.length ? `<span class="clip">${icon("clip")}${att.length}<span class="sr"> attached</span></span>` : ""}</span></a>${edBtn(ctx, "refl", r.id)}</li>`;
 }
 
-function chapters(S, c, ctx) {
-  if (S.courses.length < 2 && !ctx.admin) return "";
-  return `<nav class="chapters" aria-labelledby="h-ch"><div class="titlerow"><h2 id="h-ch">Semesters</h2>${ctx.admin ? `<button type="button" class="eb" data-act="newcourse">+ Add semester</button>` : ""}</div>
-<ol class="toc">${S.courses.map(k => `<li><a class="row" href="${ctx.L.course(S, k.id)}"${k.id === c?.id ? ' aria-current="page"' : ""}><span class="num" aria-hidden="true">${pad(chapterNo(S, k))}</span><span class="name">${esc(k.term)} · ${esc(k.code)} ${esc(k.title)}${k.headline ? `<small class="ex">${esc(k.headline)}</small>` : ""}</span><span class="meta">${k.reflections.length} reflections</span></a></li>`).join("")}</ol></nav>`;
-}
-
-/* ---------- home: the semester as a chapter ---------- */
+/* ---------- home ---------- */
 export function home(S, c, ctx) {
   const L = ctx.L, o = S.owner, all = sorted(c);
   const n = { all: all.length, class: all.filter(r => r.kind === "class").length, beyond: all.filter(r => r.kind !== "class").length, docs: all.filter(r => docsOf(c, r).length).length };
   const docs = c.documents.filter(d => d.section !== "media"), media = c.documents.filter(d => d.section === "media");
-  const cv = safeUrl(o.cvUrl), li = safeUrl(o.linkedin), hasOverall = (c.overall || []).length;
+  const hasOverall = (c.overall || []).length;
   const chip = (k, l) => `<li><button type="button" class="chip" data-f="${k}" aria-pressed="${k === "all"}"><span>${l}</span><span class="n">${n[k]}</span></button></li>`;
-  const acts = `${cv ? ext(cv, `View CV ${icon("ext")}`, "btn") : ""}${li ? ext(li, `LinkedIn ${icon("ext")}`, "btn line") : ""}${edBtn(ctx, "profile", "", "Edit profile")}`;
-  const by = `<p class="by"><strong>${esc(o.name)}</strong>${o.headline ? `, ${esc(o.headline)}` : ""}</p>${acts.trim() ? `<div class="acts">${acts}</div>` : ""}`;
-  return `${open(pad(chapterNo(S, c)), esc(c.headline || c.title), courseLine(c), ctx, ["course", c.id], by)}
-${c.summary || hasOverall ? `<section class="prose lead-in indent" aria-label="Semester summary">${c.summary ? `<div class="lead">${md(c.summary)}</div>` : ""}
-${hasOverall ? `${md(c.overall.slice(0, 1))}<p><a class="more" href="${L.overall(c.id)}">Continue reading the overall reflection ${icon("right")}</a></p>` : ""}</section>` : ""}
-<div class="split">
+  return `<div class="page">
+<section class="intro" aria-labelledby="h-course">
+<div class="semrow">${picker(S, c, ctx)}${edBtn(ctx, "course", c.id, "Edit semester")}</div>
+<h2 id="h-course">${esc(c.headline || c.title)}</h2>
+<p class="meta">${courseLine(c)}</p>
+${c.summary ? `<div class="lead">${md(c.summary)}</div>` : ""}
+${hasOverall ? `<a class="feature" href="${L.overall(c.id)}">${icon("book", "i fi")}<span><b>Overall course reflection</b><small>${esc(plain(c.overall))}</small></span><span class="go">Read ${icon("right")}</span></a>` : ""}
+</section>
 <section class="contents" aria-labelledby="h-refl">
-<div class="titlerow"><h2 id="h-refl">In this semester</h2>${edBtn(ctx, "newrefl", "", "+ New reflection")}</div>
+<div class="titlerow"><h2 id="h-refl">Reflections <span class="n">${all.length}</span></h2>${edBtn(ctx, "newrefl", "", "+ New reflection")}</div>
 ${all.length > 1 ? `<ul class="chips" aria-label="Filter reflections">${chip("all", "All")}${chip("class", "In class")}${chip("beyond", 'Beyond<span class="sm-sr"> class</span>')}${chip("docs", "With files")}</ul>
 <p class="count" id="count" role="status">Showing all ${all.length} reflections</p>` : ""}
 ${all.length ? `<ol class="toc">${all.map((r, i) => entry(c, r, i, ctx)).join("")}
 ${hasOverall ? `<li class="end"><a class="row" href="${L.overall(c.id)}"><span class="num">${icon("book")}</span><span class="name">Overall course reflection<small class="ex">How the whole semester came together</small></span><span class="meta">Closing</span></a></li>` : ""}</ol>` : `<p class="empty">No reflections yet.</p>`}
 </section>
-<aside class="pocket" aria-label="About, papers and contact">
-${o.about ? `<section aria-labelledby="h-about"><h2 id="h-about">About</h2><div class="small-prose">${md(o.about)}</div></section>` : ""}
-${fileList(c, docs, "Papers", "documents", ctx)}${fileList(c, media, "Media", "media", ctx)}
+<div class="side">
+<aside class="pocket p-docs" aria-label="Papers">${fileList(c, docs, "Papers", "documents", ctx) || `<p class="empty">No papers yet.</p>`}</aside>
+<aside class="pocket p-more" aria-label="Media, about and contact">
+${fileList(c, media, "Media", "media", ctx)}
+${o.about ? `<section aria-labelledby="h-about"><h2 id="h-about">About ${esc(String(o.name || "").split(" ")[0])}</h2><div class="small-prose">${md(o.about)}</div></section>` : ""}
 ${o.email ? `<section aria-labelledby="h-contact"><h2 id="h-contact">Contact</h2><a class="mail" href="mailto:${esc(o.email)}">${icon("mail")}<span>${esc(o.email)}</span></a></section>` : ""}
-</aside></div>
-${chapters(S, c, ctx)}`;
+</aside></div></div>`;
 }
 
 /* ---------- reading pages ---------- */
+const crumbs = (S, c, ctx, last) => `<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="${ctx.L.course(S, c.id)}">${esc(c.term)} · ${esc(c.code)}</a></li><li aria-current="page">${icon("chev")}${esc(last)}</li></ol></nav>`;
 function sidePocket(S, c, ctx, attached = []) {
   const L = ctx.L;
   return `<aside class="pocket" aria-label="This semester">
@@ -182,46 +197,51 @@ ${(c.overall || []).length ? `<li><a href="${L.overall(c.id)}">${icon("right")}O
 </ul></section></aside>`;
 }
 const pnLink = (href, dir, num, title) => `<a class="${dir === "Next" ? "nx" : "pv"}" href="${href}">${dir === "Next" ? "" : icon("left")}<span><small>${dir}</small>${num ? `<b class="num" aria-hidden="true">${num}</b> ` : ""}${esc(title)}</span>${dir === "Next" ? icon("right") : ""}</a>`;
+const head = (title, sub, ctx, act) => `<div class="titlerow"><h1>${title}</h1>${act ? edBtn(ctx, act[0], act[1]) : ""}</div>${sub ? `<p class="meta">${sub}</p>` : ""}`;
 
 export function detail(S, c, r, ctx) {
   const L = ctx.L, all = sorted(c), i = all.indexOf(r), p = all[i - 1], nx = all[i + 1], f = fmtDate(r.date);
   const next = nx ? pnLink(L.refl(nx.id), "Next", pad(i + 2), nx.title) : (c.overall || []).length ? pnLink(L.overall(c.id), "Next", "", "Overall course reflection") : "<span></span>";
-  return `<article class="chap">${open(pad(i + 1), esc(r.title), `${esc(KIND[r.kind] || "Reflection")} · ${f ? f.long : esc(c.term)}`, ctx, ["refl", r.id])}
-<div class="split indent"><div class="prose">${md(r.body)}</div>${sidePocket(S, c, ctx, docsOf(c, r))}</div>
-<nav class="pn indent" aria-label="Previous and next reflection">${p ? pnLink(L.refl(p.id), "Previous", pad(i), p.title) : "<span></span>"}${next}</nav></article>`;
+  return `<div class="read">${crumbs(S, c, ctx, r.title)}<article class="doc-body">
+${head(esc(r.title), `<span class="num">${pad(i + 1)}</span> of ${all.length} · ${esc(KIND[r.kind] || "Reflection")} · ${f ? f.long : esc(c.term)}`, ctx, ["refl", r.id])}
+<div class="prose">${md(r.body)}</div>
+<nav class="pn" aria-label="Previous and next reflection">${p ? pnLink(L.refl(p.id), "Previous", pad(i), p.title) : "<span></span>"}${next}</nav>
+</article>${sidePocket(S, c, ctx, docsOf(c, r))}</div>`;
 }
 
 export function overall(S, c, ctx) {
   const all = sorted(c), last = all.at(-1);
-  return `<article class="chap">${open(pad(chapterNo(S, c)), "Overall course reflection", courseLine(c), ctx, ["course", c.id])}
-<div class="split indent"><div class="prose">${md(c.overall)}</div>${sidePocket(S, c, ctx)}</div>
-<nav class="pn indent" aria-label="Previous and next">${last ? pnLink(ctx.L.refl(last.id), "Previous", pad(all.length), last.title) : "<span></span>"}${pnLink(ctx.L.course(S, c.id), "Next", "", "Back to all reflections")}</nav></article>`;
+  return `<div class="read">${crumbs(S, c, ctx, "Overall reflection")}<article class="doc-body">
+${head("Overall course reflection", courseLine(c), ctx, ["course", c.id])}
+<div class="prose">${md(c.overall)}</div>
+<nav class="pn" aria-label="Previous and next">${last ? pnLink(ctx.L.refl(last.id), "Previous", pad(all.length), last.title) : "<span></span>"}${pnLink(ctx.L.course(S, c.id), "Next", "", "Back to all reflections")}</nav>
+</article>${sidePocket(S, c, ctx)}</div>`;
 }
 
 export function documentsPage(S, c, ctx) {
   const docs = c.documents.filter(d => d.section !== "media"), media = c.documents.filter(d => d.section === "media");
-  const blockOf = (t, list, key) => `<section class="filebox" aria-labelledby="h-all-${key}"><h2 id="h-all-${key}">${t} <span class="n">${list.length}</span></h2>${list.length ? `<ul class="files">${list.map(d => fileRow(c, d, ctx, true)).join("")}</ul>` : `<p class="empty">None yet.</p>`}</section>`;
+  const blockOf = (t, list, key) => `<section class="pocket" aria-labelledby="h-all-${key}"><h2 id="h-all-${key}">${t} <span class="n">${list.length}</span></h2>${list.length ? `<ul class="files">${list.map(d => fileRow(c, d, ctx, true)).join("")}</ul>` : `<p class="empty">None yet.</p>`}</section>`;
   const drive = safeUrl(c.driveFolder) ? `<p class="acts">${ext(safeUrl(c.driveFolder), `Open the full Google Drive folder ${icon("ext")}`, "btn line")}</p>` : "";
-  return `${open("", "Papers and media", courseLine(c), ctx, null, drive)}<div class="cols">${blockOf("Papers", docs, "documents")}${blockOf("Media", media, "media")}</div>`;
+  return `<div class="read wide">${crumbs(S, c, ctx, "Papers and media")}<div class="doc-body">${head("Papers and media", courseLine(c), ctx)}${drive}
+<div class="cols">${blockOf("Papers", docs, "documents")}${blockOf("Media", media, "media")}</div></div></div>`;
 }
 
 export function semestersPage(S, ctx) {
-  return `${open("", "All semesters", `${S.courses.length} semester${S.courses.length === 1 ? "" : "s"} in this portfolio`, ctx)}
-<ol class="toc solo">${S.courses.map(k => `<li><a class="row" href="${ctx.L.course(S, k.id)}"><span class="num" aria-hidden="true">${pad(chapterNo(S, k))}</span><span class="name">${esc(k.term)} · ${esc(k.code)} ${esc(k.title)}${k.headline ? `<small class="ex">${esc(k.headline)}</small>` : ""}</span><span class="meta">${k.reflections.length} reflections · ${k.documents.length} papers</span></a></li>`).join("")}</ol>`;
+  return `<div class="read wide"><div class="doc-body">${head("All semesters", `${S.courses.length} semester${S.courses.length === 1 ? "" : "s"} in this portfolio`, ctx)}
+<ol class="toc">${S.courses.map(k => `<li><a class="row" href="${ctx.L.course(S, k.id)}"><span class="num" aria-hidden="true">${pad(chapterNo(S, k))}</span><span class="name">${esc(k.term)} · ${esc(k.code)} ${esc(k.title)}${k.headline ? `<small class="ex">${esc(k.headline)}</small>` : ""}</span><span class="meta">${k.reflections.length} reflections · ${k.documents.length} papers</span></a></li>`).join("")}</ol></div></div>`;
 }
 
 export function notFound(S, ctx) {
   const c = S.courses?.[0], recent = c ? sorted(c).slice(-3).reverse() : [];
-  return `${open("", "Page not found", "This page may have moved or been renamed. Here's where to go instead:", ctx)}
-<ul class="links big indent"><li><a href="${ctx.L.base}">${icon("right")}Portfolio home</a></li>${S.courses?.length > 1 ? `<li><a href="${ctx.L.semesters}">${icon("right")}All semesters</a></li>` : ""}
-${recent.map(r => `<li><a href="${ctx.L.refl(r.id)}">${icon("right")}${esc(r.title)}</a></li>`).join("")}</ul>`;
+  return `<div class="read wide"><div class="doc-body">${head("Page not found", "This page may have moved or been renamed. Here's where to go instead:", ctx)}
+<ul class="links big"><li><a href="${ctx.L.base}">${icon("right")}Portfolio home</a></li>${S.courses?.length > 1 ? `<li><a href="${ctx.L.semesters}">${icon("right")}All semesters</a></li>` : ""}
+${recent.map(r => `<li><a href="${ctx.L.refl(r.id)}">${icon("right")}${esc(r.title)}</a></li>`).join("")}</ul></div></div>`;
 }
 
 export function adminShell(ctx) {
-  return `<header class="open nomark"><div id="signin"><h1>Owner sign-in</h1><p class="sub">This page is only for the portfolio owner. <a href="${ctx.L.base}">Go to the portfolio</a>.</p>
-<noscript><p>Signing in needs JavaScript.</p></noscript></div></header>`;
+  return `<div class="read wide"><div class="doc-body" id="signin"><h1>Owner sign-in</h1><p class="meta">This page is only for the portfolio owner. <a href="${ctx.L.base}">Go to the portfolio</a>.</p>
+<noscript><p>Signing in needs JavaScript.</p></noscript></div></div>`;
 }
-
 export function renderMain(S, r, ctx) {
   if (r.view === "home") return home(S, r.course, ctx);
   if (r.view === "detail") return detail(S, r.course, r.refl, ctx);

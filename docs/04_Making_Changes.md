@@ -129,16 +129,17 @@ There is no `index.html` file to edit in the source. The build writes `dist/inde
 | Part of the home page | Where it comes from |
 |---|---|
 | `<head>`: title, description, fonts, security config, scripts | `build.mjs` → `shell()` |
-| The page frame: maroon "desk" with the paper sheet on it | `build.mjs` → `shell()` (`.desk` / `.sheet`) |
-| Running head: name on the left, semester on the right | `src/render.js` → `banner()` |
-| Everything in the sheet: semester number, title, course line, name + CV/LinkedIn, summary, start of the overall reflection, the numbered contents with filters, the About / Papers / Media / Contact panel, the Semesters list | `src/render.js` → `home()` |
-| Sheet footer: copyright, "Last updated" | `build.mjs` → `shell()` (the `<footer class="sheetfoot">` line) |
+| Page frame: rounded maroon border around the page (wider screens) | `build.mjs` → `shell()` (`.frame`) and `src/styles.css` |
+| Top banner: name, headline, CV/LinkedIn buttons, sunset skyline | `src/render.js` → `banner()` (skyline drawn by `skyline()`) |
+| Semester dropdown (choose semester; "+ Add semester" for the owner) | `src/render.js` → `picker()` |
+| Everything below the banner: semester title, course line, summary, overall-reflection link, numbered reflections with filters, Papers / Media / About / Contact panels | `src/render.js` → `home()` |
+| Footer: copyright, "Last updated" | `build.mjs` → `shell()` (the `<footer class="foot">` line) |
 | Look of all of it | `src/styles.css` |
 | The **words** inside it (name, summary, reflections, links) | **Not the code.** Editor → Publish. |
 
 The other pages work the same way: `detail()` builds each reflection page, `overall()` the overall reflection, `documentsPage()` the documents page, `semestersPage()` the semesters list and `notFound()` the 404 page. All of them are in `src/render.js`.
 
-> Example: to rename the footer text, edit the `<footer>` line in `build.mjs`. To show the Papers panel above the contents on phones, edit `home()` in `src/render.js` and the `.split` rules in `src/styles.css`. Then test locally and push.
+> Example: to rename the footer text, edit the `<footer>` line in `build.mjs`. To change the phone order (now: semester → Papers → Reflections → Media/About/Contact), edit the `.page` grid areas in `src/styles.css`. Then test locally and push.
 
 ### Where to edit
 

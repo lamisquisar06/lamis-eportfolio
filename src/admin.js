@@ -135,6 +135,7 @@ function render() {
   const r = R.route(S, location.pathname, L);
   const ctx = { L, admin: !preview, view: r.view, course: r.course };
   document.body.classList.toggle("admin", ctx.admin);
+  $("#banner").className = "banner" + (r.view === "home" ? "" : " compact");
   $("#banner").innerHTML = R.banner(S, ctx);
   $("#app").innerHTML = R.renderMain(S, r, ctx);
   document.title = R.pageTitle(S, r);

@@ -28,6 +28,14 @@ document.addEventListener("click", e => {
   if (f) { filter = f.dataset.f; applyFilter(); }
 });
 
+// Semester dropdown: works without JS (<details>); with JS it also closes on Escape and outside clicks
+document.addEventListener("click", e => { for (const d of document.querySelectorAll("details.picker[open]")) if (!d.contains(e.target)) d.open = false; });
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  const d = document.querySelector("details.picker[open]");
+  if (d) { d.open = false; d.querySelector("summary").focus(); }
+});
+
 function ownerHere() {
   if (route({ courses: [] }, location.pathname, L).view === "admin") return true;
   try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch (e) { return false; }
