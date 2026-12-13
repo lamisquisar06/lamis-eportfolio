@@ -35,6 +35,25 @@ The live site is static files. It changes only when Netlify **rebuilds**, and a 
 
 **Undo a change:** editor → **History** → **Restore** → **Publish**.
 
+### Formatting text (Markdown)
+
+> 🎯 Long text boxes (About me, Summary, Overall reflection, each Reflection) accept simple formatting.
+
+Use the toolbar above the box, the keyboard, or type it:
+
+| You want | Toolbar / keys | Or type |
+|---|---|---|
+| **Bold** | **B** · Ctrl/Cmd + B | `**bold**` |
+| *Italic* | *I* · Ctrl/Cmd + I | `*italic*` |
+| Heading | **H** | `## Heading` on its own line |
+| Bulleted list | list button | `- item` (one per line) |
+| Numbered list | numbered button | `1. item` |
+| Quote | quote button | `> quoted text` |
+| Link | link button · Ctrl/Cmd + K | `[text](https://address)` |
+| New paragraph | — | leave a blank line |
+
+Click **Preview** to see the result before saving. Click a toolbar button again to remove that formatting from a list, heading or quote. Links must start with `https://`; anything else shows as plain text. HTML typed into a box is shown as text, never run.
+
 ### Don't edit the tables directly
 
 > 🎯 The Table Editor skips the draft → publish flow and the history.
@@ -110,15 +129,16 @@ There is no `index.html` file to edit in the source. The build writes `dist/inde
 | Part of the home page | Where it comes from |
 |---|---|
 | `<head>`: title, description, fonts, security config, scripts | `build.mjs` → `shell()` |
-| Top banner: name, headline, interests, CV/LinkedIn buttons, skyline | `src/render.js` → `banner()` |
-| Middle: semester switcher, course summary, overall reflection, filters, timeline, Documents / Media / Contact boxes | `src/render.js` → `home()` |
-| Footer: copyright, "Last updated" | `build.mjs` → `shell()` (the `<footer>` line) |
+| The page frame: maroon "desk" with the paper sheet on it | `build.mjs` → `shell()` (`.desk` / `.sheet`) |
+| Running head: name on the left, semester on the right | `src/render.js` → `banner()` |
+| Everything in the sheet: semester number, title, course line, name + CV/LinkedIn, summary, start of the overall reflection, the numbered contents with filters, the About / Papers / Media / Contact panel, the Semesters list | `src/render.js` → `home()` |
+| Sheet footer: copyright, "Last updated" | `build.mjs` → `shell()` (the `<footer class="sheetfoot">` line) |
 | Look of all of it | `src/styles.css` |
 | The **words** inside it (name, summary, reflections, links) | **Not the code.** Editor → Publish. |
 
 The other pages work the same way: `detail()` builds each reflection page, `overall()` the overall reflection, `documentsPage()` the documents page, `semestersPage()` the semesters list and `notFound()` the 404 page. All of them are in `src/render.js`.
 
-> Example: to rename the footer text, edit the `<footer>` line in `build.mjs`. To move the Documents box above the course summary, edit `home()` in `src/render.js`. Then test locally and push.
+> Example: to rename the footer text, edit the `<footer>` line in `build.mjs`. To show the Papers panel above the contents on phones, edit `home()` in `src/render.js` and the `.split` rules in `src/styles.css`. Then test locally and push.
 
 ### Where to edit
 

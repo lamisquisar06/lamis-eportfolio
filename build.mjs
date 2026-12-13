@@ -32,8 +32,8 @@ const clip = (s, n = 155) => { s = String(s || "").replace(/\s+/g, " ").trim(); 
 const jsonForScript = o => JSON.stringify(o).replace(/</g, "\\u003c");
 
 function shell(S, r, path, updatedAt) {
-  const ctx = { L, admin: false, view: r.view };
-  const desc = r.view === "detail" ? clip(r.refl.body?.[0]) : r.view === "overall" ? clip(r.course.overall?.[0]) : r.view === "documents" ? clip(`Documents and media for ${r.course.term} ${r.course.code}.`) : clip(r.course?.summary || S.owner.about);
+  const ctx = { L, admin: false, view: r.view, course: r.course };
+  const desc = r.view === "detail" ? clip(R.plain(r.refl.body)) : r.view === "overall" ? clip(R.plain(r.course.overall)) : r.view === "documents" ? clip(`Documents and media for ${r.course.term} ${r.course.code}.`) : clip(R.plain(r.course?.summary || S.owner.about));
   const canon = SITE ? SITE + path : "";
   const cfg = { supabaseUrl: ENV.SUPABASE_URL || "", publishableKey: KEY, base: BASE };
   const upd = updatedAt ? new Date(updatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
@@ -49,7 +49,7 @@ ${canon ? `<link rel="canonical" href="${R.esc(canon)}">` : ""}
 <meta property="og:description" content="${R.esc(desc)}">
 <meta property="og:type" content="${r.view === "detail" ? "article" : "website"}">
 ${r.view === "404" || r.view === "admin" ? '<meta name="robots" content="noindex">' : ""}
-<meta name="theme-color" content="#f9cdb0">
+<meta name="theme-color" content="#3c1424">
 <link rel="preload" href="${BASE}assets/fonts/figtree-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="${BASE}assets/fonts/young-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${BASE}assets/styles.css">
@@ -60,9 +60,11 @@ ${r.view === "404" || r.view === "admin" ? '<meta name="robots" content="noindex
 <body>
 <a class="skip" href="#app">Skip to content</a>
 <div id="abar"></div>
-<header class="banner${r.view === "home" ? "" : " compact"}" id="banner">${R.banner(S, ctx)}</header>
-<main id="app" class="wrap">${R.renderMain(S, r, ctx)}</main>
-<footer><div class="wrap"><span id="foot">© ${R.esc(S.owner.name)} · Qatar University Honors Program</span><span id="upd">${upd ? "Last updated " + upd : ""}</span></div></footer>
+<div class="desk"><div class="sheet">
+<header class="runhead" id="banner">${R.banner(S, ctx)}</header>
+<main id="app">${R.renderMain(S, r, ctx)}</main>
+<footer class="sheetfoot"><span id="foot">© ${R.esc(S.owner.name)} · Qatar University Honors Program</span><span id="upd">${upd ? "Last updated " + upd : ""}</span></footer>
+</div></div>
 <dialog id="dlg"><form class="dlg" id="dlgf" method="dialog"></form></dialog>
 <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
 </body>

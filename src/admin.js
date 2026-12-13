@@ -50,14 +50,14 @@ export async function start(opts) {
 /* ---------- sign-in page ---------- */
 function showSignIn(note) {
   const box = $("#signin"); if (!box) return;
-  box.innerHTML = `<h1 style="font-size:34px;color:#4f0b1f">Owner sign-in</h1>
-<p style="margin:10px 0 18px">Enter your approved email and we'll send you a sign-in link. Open it in <strong>this browser</strong>; it works once and expires in an hour.</p>
+  box.innerHTML = `<h1>Owner sign-in</h1>
+<p class="sub">Enter your approved email and we'll send you a sign-in link. Open it in <strong>this browser</strong>; it works once and expires in an hour.</p>
 ${note ? `<p class="hint warn" role="alert">${esc(note)}</p>` : ""}
 <form id="signinf" style="display:flex;flex-direction:column;gap:12px;max-width:420px">
 <label class="f">Email<input name="email" type="email" autocomplete="email" required></label>
 <button type="submit" class="btn">Email me a sign-in link</button></form>
 <p id="sent" class="hint" hidden role="status"></p>
-<p style="margin-top:22px"><a href="${L.base}">← Back to the portfolio</a></p>`;
+<p class="sub"><a href="${L.base}">Back to the portfolio</a></p>`;
   $("#signinf").addEventListener("submit", async e => {
     e.preventDefault();
     const btn = e.target.querySelector("button"), email = String(new FormData(e.target).get("email")).trim().toLowerCase();
@@ -133,9 +133,8 @@ async function removeIfUnused(url) {
 /* ---------- render ---------- */
 function render() {
   const r = R.route(S, location.pathname, L);
-  const ctx = { L, admin: !preview, view: r.view };
+  const ctx = { L, admin: !preview, view: r.view, course: r.course };
   document.body.classList.toggle("admin", ctx.admin);
-  $("#banner").className = "banner" + (r.view === "home" ? "" : " compact");
   $("#banner").innerHTML = R.banner(S, ctx);
   $("#app").innerHTML = R.renderMain(S, r, ctx);
   document.title = R.pageTitle(S, r);
@@ -151,7 +150,13 @@ function setStatus(t, cls = "") { status = t; adminBar(); const s = $("#st"); if
 
 /* ---------- dialogs ---------- */
 const dlg = () => $("#dlg"), dlgf = () => $("#dlgf");
-const field = (name, label, val, o = {}) => `<label class="f">${label}${o.area ? `<textarea name="${name}" ${o.rows ? `rows="${o.rows}"` : ""}>${esc(val)}</textarea>` : `<input name="${name}" type="${o.type || "text"}" value="${esc(val)}" ${o.req ? "required" : ""} ${o.ph ? `placeholder="${esc(o.ph)}"` : ""}>`}${o.help ? `<small>${o.help}</small>` : ""}</label>`;
+// Markdown fields: label + toolbar + textarea + preview. The toolbar is a single tab stop (arrow keys move inside it).
+const MDB = [["bold", "Bold", "Ctrl+B"], ["italic", "Italic", "Ctrl+I"], ["h", "Heading"], ["ul", "Bulleted list"], ["ol", "Numbered list"], ["quote", "Quote"], ["link", "Link", "Ctrl+K"]];
+const mdField = (name, label, val, o = {}) => { const id = "f-" + name; return `<div class="f md"><label for="${id}">${label}</label>
+<div class="mdbar" role="toolbar" aria-label="Formatting: ${esc(label)}" aria-controls="${id}">${MDB.map(([k, l, kb], i) => `<button type="button" data-md="${k}" aria-label="${l}${kb ? ` (${kb})` : ""}" title="${l}${kb ? ` (${kb})` : ""}" tabindex="${i ? -1 : 0}">${R.icon("md-" + k)}</button>`).join("")}<span class="sep" aria-hidden="true"></span><button type="button" class="pv" data-mdprev aria-pressed="false" tabindex="-1">Preview</button></div>
+<textarea id="${id}" name="${name}" rows="${o.rows || 6}" spellcheck="true">${esc(val)}</textarea><div class="mdprev prose" hidden></div>
+<small>${o.help ? o.help + " " : ""}Use the toolbar or type **bold**, *italic*, "- " for a list. Leave a blank line between paragraphs.</small></div>`; };
+const field = (name, label, val, o = {}) => o.md ? mdField(name, label, val, o) : `<label class="f">${label}${o.area ? `<textarea name="${name}" ${o.rows ? `rows="${o.rows}"` : ""}>${esc(val)}</textarea>` : `<input name="${name}" type="${o.type || "text"}" value="${esc(val)}" ${o.req ? "required" : ""} ${o.ph ? `placeholder="${esc(o.ph)}"` : ""}>`}${o.help ? `<small>${o.help}</small>` : ""}</label>`;
 const select = (name, label, val, opts) => `<label class="f">${label}<select name="${name}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === val ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
 let onSubmit = null, onDelete = null;
 function openForm(title, body, submitLabel, handler, del) {
@@ -160,8 +165,59 @@ function openForm(title, body, submitLabel, handler, del) {
   onSubmit = handler; onDelete = del; dlg().showModal();
   const first = dlgf().querySelector(".bd input:not([type=file]):not([type=checkbox]), .bd textarea"); if (first) first.focus();
 }
+/* ---------- Markdown toolbar ---------- */
+function mdReplace(ta, from, to, text, a, b) {
+  ta.focus(); ta.setSelectionRange(from, to);
+  // execCommand keeps the browser's undo history; setRangeText is the fallback
+  let ok = false; try { ok = document.execCommand("insertText", false, text); } catch (e) {}
+  if (!ok || ta.value.slice(from, from + text.length) !== text) ta.setRangeText(text, from, to, "end");
+  ta.setSelectionRange(from + a, from + b);
+  ta.dispatchEvent(new Event("input", { bubbles: true }));
+}
+function mdApply(ta, k) {
+  const v = ta.value, s = ta.selectionStart, e = ta.selectionEnd, sel = v.slice(s, e);
+  const wrap = (m, ph) => {
+    if (sel.startsWith(m) && sel.endsWith(m) && sel.length >= m.length * 2) { const inner = sel.slice(m.length, -m.length); return mdReplace(ta, s, e, inner, 0, inner.length); }
+    if (v.slice(s - m.length, s) === m && v.slice(e, e + m.length) === m) return mdReplace(ta, s - m.length, e + m.length, sel, 0, sel.length);
+    const inner = sel || ph; mdReplace(ta, s, e, m + inner + m, m.length, m.length + inner.length);
+  };
+  if (k === "bold") return wrap("**", "bold text");
+  if (k === "italic") return wrap("*", "italic text");
+  if (k === "link") { const txt = sel || "link text", out = `[${txt}](https://)`; return mdReplace(ta, s, e, out, txt.length + 3, out.length - 1); }
+  const ls = v.lastIndexOf("\n", s - 1) + 1, le0 = v.indexOf("\n", Math.max(e - (e > s && v[e - 1] === "\n" ? 1 : 0), s)), le = le0 < 0 ? v.length : le0;
+  const lines = v.slice(ls, le).split("\n");
+  const RE = { h: /^#{1,4}\s+/, ul: /^\s*[-*+]\s+/, ol: /^\s*\d+[.)]\s+/, quote: /^\s*>\s?/ }[k];
+  const on = lines.filter(l => l.trim()).every(l => RE.test(l));
+  const out = lines.map((l, i) => on ? l.replace(RE, "") : !l.trim() && lines.length > 1 ? l : ({ h: "## ", ul: "- ", ol: `${i + 1}. `, quote: "> " }[k]) + l.replace(/^(#{1,4}\s+|\s*[-*+]\s+|\s*\d+[.)]\s+|\s*>\s?)/, "")).join("\n");
+  mdReplace(ta, ls, le, out, 0, out.length);
+}
+function mdPreview(btn) {
+  const box = btn.closest(".md"), ta = box.querySelector("textarea"), pv = box.querySelector(".mdprev"), on = btn.getAttribute("aria-pressed") !== "true";
+  btn.setAttribute("aria-pressed", String(on));
+  if (on) { pv.innerHTML = R.md(ta.value) || '<p class="empty">Nothing to preview yet.</p>'; pv.style.minHeight = ta.offsetHeight + "px"; }
+  ta.hidden = on; pv.hidden = !on;
+  box.querySelectorAll("[data-md]").forEach(b => b.disabled = on);
+  (on ? btn : ta).focus();
+}
 function wireDialog() {
+  dlgf().addEventListener("keydown", e => {
+    const ta = e.target.closest(".md textarea");
+    if (ta && (e.ctrlKey || e.metaKey) && !e.altKey) {
+      const k = { b: "bold", i: "italic", k: "link" }[e.key.toLowerCase()];
+      if (k) { e.preventDefault(); mdApply(ta, k); }
+    }
+    const bar = e.target.closest(".mdbar");
+    if (bar && ["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) {
+      const bs = [...bar.querySelectorAll("button:not([disabled])")], i = bs.indexOf(e.target);
+      const j = e.key === "Home" ? 0 : e.key === "End" ? bs.length - 1 : (i + (e.key === "ArrowRight" ? 1 : -1) + bs.length) % bs.length;
+      bar.querySelectorAll("button").forEach(b => b.tabIndex = -1); bs[j].tabIndex = 0; bs[j].focus(); e.preventDefault();
+    }
+  });
   dlgf().addEventListener("click", async e => {
+    const mb = e.target.closest("[data-md]");
+    if (mb) { const ta = mb.closest(".md").querySelector("textarea"); mdApply(ta, mb.dataset.md); return; }
+    const pb = e.target.closest("[data-mdprev]");
+    if (pb) return mdPreview(pb);
     if (e.target.closest("[data-close]")) dlg().close();
     const d = e.target.closest("[data-del]");
     if (d) { if (d.dataset.armed) { const all = new FormData(dlgf()); dlg().close(); onDelete(all); } else { d.dataset.armed = 1; d.textContent = "Click again to delete for good"; } }
@@ -186,7 +242,7 @@ function wireDialog() {
 
 function editProfile() {
   const o = S.owner;
-  openForm("Edit profile", field("name", "Name", o.name, { req: 1 }) + field("headline", "One-line headline", o.headline) + field("about", "About me", o.about, { area: 1 })
+  openForm("Edit profile", field("name", "Name", o.name, { req: 1 }) + field("headline", "One-line headline", o.headline) + field("about", "About me", o.about, { md: 1, rows: 5 })
     + field("interests", "Interests", (o.interests || []).join(", "), { help: "Separate with commas" })
     + `<div class="row2">${field("email", "Contact email", o.email, { type: "email" })}${field("linkedin", "LinkedIn link", o.linkedin, { type: "url" })}</div>`
     + field("cvUrl", "CV link", o.cvUrl, { type: "url", help: "Google Doc or PDF, shared as “Anyone with the link can view”." })
@@ -202,8 +258,8 @@ function editCourse(id) {
   const isNew = !id, c = isNew ? { id: "", term: "", code: "", title: "", section: "", instructor: "", headline: "", summary: "", overall: [], driveFolder: "", reflections: [], documents: [] } : S.courses.find(k => k.id === id);
   openForm(isNew ? "Add a semester" : "Edit course", `<div class="row2">${field("term", "Semester", c.term, { req: 1, ph: "Spring 2027" })}${field("code", "Course code", c.code, { req: 1, ph: "HONS 103" })}</div>`
     + field("title", "Course title", c.title, { req: 1 }) + `<div class="row2">${field("section", "Section", c.section)}${field("instructor", "Instructor", c.instructor)}</div>`
-    + field("headline", "Headline", c.headline, { help: "One line that sums up the semester" }) + field("summary", "Summary visitors see first", c.summary, { area: 1, rows: 3, help: "Two or three sentences." })
-    + field("overall", "Overall course reflection", (c.overall || []).join("\n\n"), { area: 1, rows: 10, help: "Leave a blank line between paragraphs." }) + field("driveFolder", "Google Drive folder link", c.driveFolder, { type: "url" }),
+    + field("headline", "Headline", c.headline, { help: "One line that sums up the semester" }) + field("summary", "Summary visitors see first", c.summary, { md: 1, rows: 3, help: "Two or three sentences." })
+    + field("overall", "Overall course reflection", (c.overall || []).join("\n\n"), { md: 1, rows: 10, help: "The first paragraph also shows on the home page." }) + field("driveFolder", "Google Drive folder link", c.driveFolder, { type: "url" }),
     isNew ? "Add semester" : "Save course", async f => {
       Object.assign(c, { term: f.term.trim(), code: f.code.trim(), title: f.title.trim(), section: f.section.trim(), instructor: f.instructor.trim(), headline: f.headline.trim(), summary: f.summary.trim(), overall: paras(f.overall), driveFolder: safeUrl(f.driveFolder) });
       if (isNew) { c.id = uid(c.term + " " + c.code); S.courses.unshift(c); if (await save("New semester")) location.href = L.base; return; }
@@ -214,7 +270,7 @@ function editRefl(id) {
   const c = course(), isNew = !id, r = isNew ? { id: "", kind: "class", title: "", date: "", body: [], docIds: [] } : c.reflections.find(x => x.id === id);
   const checks = c.documents.map(d => `<label><input type="checkbox" name="docs" value="${esc(d.id)}" ${(r.docIds || []).includes(d.id) ? "checked" : ""}> ${esc(d.title)}</label>`).join("");
   openForm(isNew ? "New reflection" : "Edit reflection", field("title", "Title", r.title, { req: 1 }) + `<div class="row2">${select("kind", "Type", r.kind, Object.entries(KIND))}${field("date", "Date", r.date, { type: "date", help: "Optional" })}</div>`
-    + field("body", "Reflection", (r.body || []).join("\n\n"), { area: 1, rows: 12, help: "Leave a blank line between paragraphs. The first paragraph shows on the timeline." })
+    + field("body", "Reflection", (r.body || []).join("\n\n"), { md: 1, rows: 12, help: "The first paragraph shows in the contents list." })
     + (checks ? `<div class="f">Attached documents<div class="checks">${checks}</div></div>` : ""),
     isNew ? "Add reflection" : "Save reflection", f => {
       Object.assign(r, { title: f.title.trim(), kind: f.kind, date: f.date, body: paras(f.body), docIds: f._all.getAll("docs") });
