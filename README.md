@@ -21,6 +21,7 @@ SECURITY.md                    threat model, controls, remaining risks
 docs/01_Support.md             maintenance calendar, support dates, upgrades, troubleshooting
 docs/02_Dependencies.md        every service, account, library and secret the project relies on
 docs/04_Making_Changes.md       after go-live: change content, add admins, change code, and how each goes live
+docs/doLater.md                 open to-do list: what still needs doing, with a short why for each
 tools/health-check.mjs         `npm run check -- https://site`: one-command health check
 tools/support-dates.json       end-of-life dates the health check uses (review yearly)
 tools/embed_seed.py            put a content JSON into the migration seed
