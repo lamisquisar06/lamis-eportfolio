@@ -6,23 +6,29 @@ import { links, route } from "./routes.js";
 let CFG = {};
 try { CFG = JSON.parse(document.getElementById("site-config")?.textContent || "{}"); } catch (e) {}
 const L = links(CFG.base || "/");
-const LABEL = { all: "", class: " in class", beyond: " beyond class", docs: " with documents" };
+const LABEL = { all: "", class: " in class", beyond: " beyond class", docs: " with attached work" };
 let filter = "all";
 
 export function applyFilter() {
+  // filters work only with JavaScript, so they appear only with it (also after the editor re-renders)
+  for (const el of document.querySelectorAll(".filters[hidden]")) el.hidden = false;
   const items = [...document.querySelectorAll(".entry[data-kind]")];
   if (!items.length) return;
   let shown = 0;
   for (const li of items) {
     const ok = filter === "all" || (filter === "docs" ? li.dataset.docs === "1" : li.dataset.kind === filter);
+    if (ok && li.hidden) { li.classList.remove("fx"); void li.offsetWidth; li.classList.add("fx"); }
     li.hidden = !ok; if (ok) shown++;
   }
+  // the closing "overall reflection" link belongs to the full list only
+  const end = document.querySelector(".closing"); if (end) end.hidden = filter !== "all";
   // hide month headings with nothing left under them
   for (const g of document.querySelectorAll("[data-group]")) g.hidden = !g.querySelector(".entry:not([hidden])");
   for (const c of document.querySelectorAll(".chip[data-f]")) c.setAttribute("aria-pressed", String(c.dataset.f === filter));
   const count = document.getElementById("count");
   if (count) count.textContent = filter === "all" ? `Showing all ${items.length} reflections` : `Showing ${shown} of ${items.length} reflections${LABEL[filter]}`;
 }
+applyFilter();
 document.addEventListener("click", e => {
   const f = e.target.closest(".chip[data-f]");
   if (f) { filter = f.dataset.f; applyFilter(); }

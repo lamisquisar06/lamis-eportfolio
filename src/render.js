@@ -55,6 +55,7 @@ const docsOf = (c, r) => (r.docIds || []).map(id => c.documents.find(d => d.id =
 const reflOf = (c, d) => c.reflections.find(r => (r.docIds || []).includes(d.id));
 const KIND_SHORT = { class: "Class", speaker: "Speaker", workshop: "Workshop", experiential: "Experiential" };
 const pad = n => String(n).padStart(2, "0");
+const short = (s, n = 150) => { s = String(s || ""); return s.length > n ? s.slice(0, n).replace(/\s+\S*$/, "") + "…" : s; };
 const chapterNo = (S, c) => S.courses.length - S.courses.indexOf(c); // oldest semester = 1
 const courseLine = c => [c.term, `${c.code} ${c.title}`.trim(), c.section ? "Section " + c.section : "", c.instructor].filter(Boolean).map(esc).join(" · ");
 
@@ -101,15 +102,21 @@ export const plain = src => {
 
 /* ---------- banner: sunset + generated skyline (home), compact bar (other pages) ---------- */
 function skyline() {
-  // sparse, varied buildings on a solid base band; sun rising behind the band on the right
-  let x = 60, d = "M0 120V92", seed = 11;
-  const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-  while (x < 1000) {
-    const w = 22 + Math.round(rnd() * 30), h = 16 + Math.round(rnd() * 40), spire = rnd() > .6, top = 92 - h;
-    d += `H${x}V${top}` + (spire ? `l${w / 2} -${8 + Math.round(rnd() * 10)}l${w / 2} ${8 + Math.round(rnd() * 10)}` : `h${w}`) + `V92`;
-    x += w + 38 + Math.round(rnd() * 70);
-  }
-  return `<svg class="sky" viewBox="0 0 1440 120" preserveAspectRatio="xMinYMax slice" aria-hidden="true" focusable="false"><circle cx="1180" cy="98" r="58" class="sun"/><path d="${d}H1440V120z" class="city"/></svg>`;
+  // Hand-drawn Doha silhouette on a 1440x120 grid; ground/sea band from y=92.
+  // Left to right: Museum of Islamic Art, Corniche low-rise, West Bay towers
+  // (Doha Tower's dome, Tornado Tower's waist, the twin Palm Towers), then Katara low-rise.
+  const city = [
+    "M0 120V92H96V84h18v8",                                  // low-rise
+    "H128V82h22V72h18V50l8-8h20l8 8V72h16V80h34V92",          // Museum of Islamic Art: central cube, chamfered top, uneven steps
+    "H300V86h20v6H452V80h22v12h14V74h18v18H560",              // low-rise
+    "V46h8v-6h16v6h8V92",                                     // tower
+    "H612V32C612 14 646 14 646 32V92",                        // Doha Tower (domed)
+    "H660Q676 62 660 30H698Q682 62 698 92",                   // Tornado Tower (waisted)
+    "H714V40l-5-10h30l-5 10V92H744V40l-5-10h30l-5 10V92",       // Palm Towers (twins)
+    "H786V50h22V92H818V38l26-8V92H856V58h18V92",              // towers
+    "H1060V80h24v12H1130V72h16v20H1220V84h30v8H1320V78h20v14H1440V120H0z",
+  ].join("");
+  return `<svg class="sky" viewBox="0 0 1440 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><circle cx="950" cy="96" r="54" class="sun"/><path d="${city}" class="city"/></svg>`;
 }
 const SKY = skyline();
 export function banner(S, ctx) {
@@ -137,46 +144,56 @@ function fileRow(c, d, ctx, withSource = false) {
   return `<li class="frow">${u ? `<a class="file" href="${esc(u)}" target="_blank" rel="noopener">${inner}${icon("ext", "i go")}${NEWTAB}</a>` : `<span class="file">${inner}</span>`}${edBtn(ctx, "doc", d.id)}</li>`;
 }
 const LIMIT = { documents: 5, media: 3 };
-function fileList(c, list, title, key, ctx) {
-  const shown = list.slice(0, LIMIT[key]);
+const NOUN = { documents: ["paper", "papers"], media: ["media item", "media items"] };
+const split = c => ({ papers: c.documents.filter(d => d.section !== "media"), media: c.documents.filter(d => d.section === "media") });
+const counts = c => { const s = split(c); return `${c.reflections.length} reflection${c.reflections.length === 1 ? "" : "s"} · ${s.papers.length} paper${s.papers.length === 1 ? "" : "s"} · ${s.media.length} media`; };
+function fileList(c, list, title, key, ctx, hide = null) {
+  const pool = hide && !ctx.admin ? list.filter(d => safeUrl(d.url) !== hide) : list, shown = pool.slice(0, LIMIT[key]);
   if (!list.length && !ctx.admin) return "";
-  return `<section aria-labelledby="h-${key}"><h2 id="h-${key}">${title}</h2>
-${shown.length ? `<ul class="files">${shown.map(d => fileRow(c, d, ctx)).join("")}</ul>` : `<p class="empty">No ${key} yet.</p>`}
-${list.length > shown.length ? `<a class="more" href="${ctx.L.documents(c.id)}">All ${list.length} ${key} ${icon("right")}</a>` : ""}
+  return `<section aria-labelledby="h-${key}"><h2 id="h-${key}">${title} <span class="n">${list.length}</span></h2>
+${shown.length ? `<ul class="files">${shown.map(d => fileRow(c, d, ctx)).join("")}</ul>` : `<p class="empty">No ${NOUN[key][1]} yet.</p>`}
+${list.length > shown.length ? `<a class="more" href="${ctx.L.documents(c.id)}">All ${list.length} ${NOUN[key][list.length === 1 ? 0 : 1]} ${icon("right")}</a>` : ""}
 ${ctx.admin ? `<button type="button" class="add" data-act="newdoc" data-id="${key}">+ Add ${key === "media" ? "photo, audio or video" : "document or link"}</button>` : ""}</section>`;
 }
 function entry(c, r, i, ctx) {
-  const f = fmtDate(r.date), att = docsOf(c, r), ex = plain(r.body);
+  const f = fmtDate(r.date), att = docsOf(c, r), ex = short(plain(r.body));
   const meta = [esc(KIND_SHORT[r.kind] || "Reflection"), f ? `<time datetime="${esc(r.date)}">${f.day} ${f.mon}</time>` : ""].filter(Boolean).join(" · ");
   return `<li class="entry" data-kind="${r.kind === "class" ? "class" : "beyond"}" data-docs="${att.length ? 1 : 0}"><a class="row" href="${ctx.L.refl(r.id)}">
-<span class="num" aria-hidden="true">${pad(i + 1)}</span><span class="name">${esc(r.title)}${ex ? `<small class="ex">${esc(ex)}</small>` : ""}</span>
+<span class="num" aria-hidden="true">${pad(i + 1)}</span><span class="name">${esc(r.title)}${ex ? `<small class="ex" aria-hidden="true">${esc(ex)}</small>` : ""}</span>
 <span class="meta">${meta}${att.length ? `<span class="clip">${icon("clip")}${att.length}<span class="sr"> attached</span></span>` : ""}</span></a>${edBtn(ctx, "refl", r.id)}</li>`;
 }
 
 /* ---------- home ---------- */
+const MONTHS_FROM = 13; // group the list by month once a semester has more reflections than this
 export function home(S, c, ctx) {
-  const L = ctx.L, o = S.owner, all = sorted(c);
+  const L = ctx.L, o = S.owner, all = sorted(c), { papers, media } = split(c);
   const n = { all: all.length, class: all.filter(r => r.kind === "class").length, beyond: all.filter(r => r.kind !== "class").length, docs: all.filter(r => docsOf(c, r).length).length };
-  const docs = c.documents.filter(d => d.section !== "media"), media = c.documents.filter(d => d.section === "media");
-  const hasOverall = (c.overall || []).length;
+  const hasOverall = (c.overall || []).length, newest = S.courses[0], earlier = newest && newest.id !== c.id;
   const chip = (k, l) => `<li><button type="button" class="chip" data-f="${k}" aria-pressed="${k === "all"}"><span>${l}</span><span class="n">${n[k]}</span></button></li>`;
+  let list = "";
+  if (all.length > MONTHS_FROM) {
+    const groups = [];
+    all.forEach((r, i) => { const key = r.date ? fmtDate(r.date).month : "Across the semester"; let g = groups.find(x => x.key === key); if (!g) groups.push(g = { key, items: [] }); g.items.push([r, i]); });
+    list = groups.map(g => `<section class="month" data-group aria-label="${esc(g.key)}"><h3>${esc(g.key)}</h3><ol class="toc" start="${g.items[0][1] + 1}">${g.items.map(([r, i]) => entry(c, r, i, ctx)).join("")}</ol></section>`).join("");
+  } else list = `<ol class="toc">${all.map((r, i) => entry(c, r, i, ctx)).join("")}</ol>`;
+  const closing = hasOverall ? `<a class="closing" href="${L.overall(c.id)}">${icon("book")}<span><b>Overall course reflection</b><small>How the whole semester came together</small></span>${icon("right")}</a>` : "";
   return `<div class="page">
 <section class="intro" aria-labelledby="h-course">
-<div class="semrow">${picker(S, c, ctx)}${edBtn(ctx, "course", c.id, "Edit semester")}</div>
-<h2 id="h-course">${esc(c.headline || c.title)}</h2>
+<div class="semrow">${picker(S, c, ctx)}${earlier ? `<p class="earlier">Earlier semester · <a href="${L.base}">Go to the current one (${esc(newest.term)})</a></p>` : ""}${edBtn(ctx, "course", c.id, "Edit semester")}</div>
+<h2 id="h-course"><span class="sr">${esc(c.term)} · ${esc(c.code)}: </span>${esc(c.headline || c.title)}</h2>
 <p class="meta">${courseLine(c)}</p>
 ${c.summary ? `<div class="lead">${md(c.summary)}</div>` : ""}
-${hasOverall ? `<a class="feature" href="${L.overall(c.id)}">${icon("book", "i fi")}<span><b>Overall course reflection</b><small>${esc(plain(c.overall))}</small></span><span class="go">Read ${icon("right")}</span></a>` : ""}
+${hasOverall ? `<p class="ovl"><a class="more" href="${L.overall(c.id)}">${icon("book")}Read the overall course reflection</a></p>` : ""}
+<nav class="jump" aria-label="On this page"><a href="#h-refl">${all.length} reflections</a>${papers.length ? `<a href="#h-documents">${papers.length} papers</a>` : ""}${media.length ? `<a href="#h-media">${media.length} media</a>` : ""}</nav>
 </section>
 <section class="contents" aria-labelledby="h-refl">
 <div class="titlerow"><h2 id="h-refl">Reflections <span class="n">${all.length}</span></h2>${edBtn(ctx, "newrefl", "", "+ New reflection")}</div>
-${all.length > 1 ? `<ul class="chips" aria-label="Filter reflections">${chip("all", "All")}${chip("class", "In class")}${chip("beyond", 'Beyond<span class="sm-sr"> class</span>')}${chip("docs", "With files")}</ul>
-<p class="count" id="count" role="status">Showing all ${all.length} reflections</p>` : ""}
-${all.length ? `<ol class="toc">${all.map((r, i) => entry(c, r, i, ctx)).join("")}
-${hasOverall ? `<li class="end"><a class="row" href="${L.overall(c.id)}"><span class="num">${icon("book")}</span><span class="name">Overall course reflection<small class="ex">How the whole semester came together</small></span><span class="meta">Closing</span></a></li>` : ""}</ol>` : `<p class="empty">No reflections yet.</p>`}
+${all.length > 1 ? `<div class="filters" hidden><ul class="chips" aria-label="Filter reflections">${chip("all", "All")}${chip("class", "In class")}${chip("beyond", 'Beyond<span class="sm-sr"> class</span>')}${chip("docs", "Attached work")}</ul>
+<p class="count" id="count" role="status">Showing all ${all.length} reflections</p></div>` : ""}
+${all.length ? list + closing : `<p class="empty">No reflections yet.</p>`}
 </section>
 <div class="side">
-<aside class="pocket p-docs" aria-label="Papers">${fileList(c, docs, "Papers", "documents", ctx) || `<p class="empty">No papers yet.</p>`}</aside>
+<aside class="pocket p-docs" aria-label="Papers">${fileList(c, papers, "Papers", "documents", ctx, safeUrl(o.cvUrl)) || `<p class="empty">No papers yet.</p>`}</aside>
 <aside class="pocket p-more" aria-label="Media, about and contact">
 ${fileList(c, media, "Media", "media", ctx)}
 ${o.about ? `<section aria-labelledby="h-about"><h2 id="h-about">About ${esc(String(o.name || "").split(" ")[0])}</h2><div class="small-prose">${md(o.about)}</div></section>` : ""}
@@ -195,7 +212,6 @@ const crumbs = (S, c, ctx, last) => {
 function sidePocket(S, c, ctx, attached = []) {
   const L = ctx.L;
   return `<aside class="pocket" aria-label="This semester">
-${attached.length ? `<section aria-labelledby="h-att"><h2 id="h-att">Attached work</h2><ul class="files">${attached.map(d => fileRow(c, d, ctx)).join("")}</ul></section>` : ""}
 <section aria-labelledby="h-sem"><h2 id="h-sem">This semester</h2><ul class="links">
 <li><a href="${L.course(S, c.id)}">${icon("book")}All reflections</a></li>
 ${(c.overall || []).length ? `<li><a href="${L.overall(c.id)}">${icon("right")}Overall course reflection</a></li>` : ""}
@@ -210,9 +226,10 @@ export function detail(S, c, r, ctx) {
   const next = nx ? pnLink(L.refl(nx.id), "Next", pad(i + 2), nx.title) : (c.overall || []).length ? pnLink(L.overall(c.id), "Next", "", "Overall course reflection") : "<span></span>";
   return `<div class="read">${crumbs(S, c, ctx, r.title)}<article class="doc-body">
 ${head(esc(r.title), `<span class="num">${pad(i + 1)}</span> of ${all.length} · ${esc(KIND[r.kind] || "Reflection")} · ${f ? f.long : esc(c.term)}`, ctx, ["refl", r.id])}
+${(() => { const att = docsOf(c, r); return att.length ? `<section class="attached" aria-labelledby="h-att"><h2 id="h-att">Attached work</h2><ul>${att.map(d => { const u = safeUrl(d.url), t2 = TYPE[d.type] || TYPE.link, k = typeof d.label === "string" && d.label.trim() ? esc(d.label.trim()) : t2[3]; return `<li>${u ? ext(u, `${icon(t2[4])}<span>${esc(d.title)}<small>${k}</small></span>${icon("ext", "i go")}`) : `<span>${esc(d.title)}</span>`}${edBtn(ctx, "doc", d.id)}</li>`; }).join("")}</ul></section>` : ""; })()}
 <div class="prose">${md(r.body)}</div>
 <nav class="pn" aria-label="Previous and next reflection">${p ? pnLink(L.refl(p.id), "Previous", pad(i), p.title) : "<span></span>"}${next}</nav>
-</article>${sidePocket(S, c, ctx, docsOf(c, r))}</div>`;
+</article>${sidePocket(S, c, ctx)}</div>`;
 }
 
 export function overall(S, c, ctx) {
@@ -233,8 +250,8 @@ export function documentsPage(S, c, ctx) {
 }
 
 export function semestersPage(S, ctx) {
-  return `<div class="read wide"><div class="doc-body">${head("All semesters", `${S.courses.length} semester${S.courses.length === 1 ? "" : "s"} in this portfolio`, ctx)}
-<ol class="toc">${S.courses.map(k => `<li><a class="row" href="${ctx.L.course(S, k.id)}"><span class="num" aria-hidden="true">${pad(chapterNo(S, k))}</span><span class="name">${esc(k.term)} · ${esc(k.code)} ${esc(k.title)}${k.headline ? `<small class="ex">${esc(k.headline)}</small>` : ""}</span><span class="meta">${k.reflections.length} reflections · ${k.documents.length} papers</span></a></li>`).join("")}</ol></div></div>`;
+  return `<div class="read wide"><nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="${ctx.L.base}">${icon("left", "i back")}Portfolio</a></li><li aria-current="page">${icon("chev")}<span>All semesters</span></li></ol></nav><div class="doc-body">${head("All semesters", `${S.courses.length} semester${S.courses.length === 1 ? "" : "s"} in this portfolio`, ctx)}
+<ol class="toc">${S.courses.map(k => `<li><a class="row" href="${ctx.L.course(S, k.id)}"><span class="num" aria-hidden="true">${pad(chapterNo(S, k))}</span><span class="name">${esc(k.term)} · ${esc(k.code)} ${esc(k.title)}${k.headline ? `<small class="ex">${esc(k.headline)}</small>` : ""}</span><span class="meta">${counts(k)}</span></a></li>`).join("")}</ol></div></div>`;
 }
 
 export function notFound(S, ctx) {
