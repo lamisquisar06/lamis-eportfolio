@@ -44,7 +44,7 @@ button{font:inherit;cursor:pointer}
 /* ---------- banner (home) and compact bar (other pages) ---------- */
 .banner{background:var(--sun);position:relative;overflow:hidden}
 .banner .sky{position:absolute;inset:auto 0 -8px 0;width:100%;height:var(--sky)}
-.sky .sun{fill:var(--sun2)}.sky .city{fill:var(--m)}
+.sky .sun{fill:var(--sun2)}.sky .city,.sky .ground{fill:var(--m)}
 .hero{position:relative;display:flex;flex-wrap:wrap;gap:14px 28px;justify-content:space-between;align-items:flex-end;padding-top:26px;padding-bottom:calc(var(--sky) + 8px)}
 .hero h1{font-size:clamp(30px,4vw,42px);color:var(--m2)}
 .head{margin-top:6px;font-size:17px;color:var(--head)}
@@ -288,16 +288,21 @@ body.admin .toc .row{padding-right:84px}
 }
 
 /* ---------- motion: one authored moment (sunrise over Doha) + quiet feedback ----------
-   Focal: on the home page the skyline rises out of the ground, then the sun comes up behind it.
+   Focal: on the home page the buildings rise one after another from the centre, then the sun comes up behind them.
    Continuity: page cross-fade; filtered reflections settle in as a short, capped stagger.
    Feedback: arrows lean the way their link goes; a reading line tracks progress on long pages.
    Everything is visible by default; only transform/opacity animate (cheap, no layout work). */
-.sky .city{transform-box:view-box;transform-origin:50% 100%}
-@keyframes cityrise{from{transform:translateY(22%)}to{transform:none}}
-@keyframes rise{from{transform:translateY(34px)}to{transform:translateY(0)}}
+/* Skyline: each building rises out from behind the ground line, rippling outward from the
+   centre (--d is set per building in render.js, 0 to ~370ms). Only transform moves; the ground
+   band stays still, so the eye reads buildings growing, not a block sliding. A short lead-in
+   (120ms) lets the first paint and fonts settle so the opening frames aren't dropped, and a
+   gentle ease-out (no overshoot) keeps the arrival calm. Whole moment: about 1.2s. */
+.sky .city path{transform-box:fill-box;transform-origin:50% 100%}
+@keyframes rise{from{transform:translateY(100%)}to{transform:none}}
+@keyframes sunrise{from{transform:translateY(34px)}to{transform:none}}
 @keyframes glow{from{opacity:.55}to{opacity:1}}
-.banner:not(.compact) .sky .city{animation:cityrise .9s cubic-bezier(.16,1,.3,1) both}
-.banner:not(.compact) .sky .sun{transform-box:fill-box;transform-origin:center;animation:rise 1.4s cubic-bezier(.16,1,.3,1) .35s both,glow 1.4s ease-out .35s both}
+.banner:not(.compact) .sky .city path{animation:rise .72s cubic-bezier(.25,1,.5,1) calc(120ms + var(--d,0ms)) both}
+.banner:not(.compact) .sky .sun{transform-box:fill-box;transform-origin:center;animation:sunrise 1.2s cubic-bezier(.25,1,.5,1) .5s both,glow 1.2s ease-out .5s both}
 @keyframes drop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .picker[open] .menu{animation:drop .18s cubic-bezier(.16,1,.3,1)}
 @keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -319,7 +324,7 @@ a:is(:hover,:focus-visible)>[data-i=left]{transform:translateX(-3px)}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.2s}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  .banner:not(.compact) .sky .city{animation:none}
+  .banner:not(.compact) .sky .city path{animation:none}
   .banner:not(.compact) .sky .sun{animation:glow .6s ease-out both}   /* no movement; a gentle brighten stays */
   .picker[open] .menu,.entry.fx{animation-name:fade;animation-delay:0s}
   @keyframes fade{from{opacity:0}to{opacity:1}}

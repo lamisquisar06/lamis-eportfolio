@@ -102,21 +102,35 @@ export const plain = src => {
 
 /* ---------- banner: sunset + generated skyline (home), compact bar (other pages) ---------- */
 function skyline() {
-  // Hand-drawn Doha silhouette on a 1440x120 grid; ground/sea band from y=92.
-  // Left to right: Museum of Islamic Art, Corniche low-rise, West Bay towers
-  // (Doha Tower's dome, Tornado Tower's waist, the twin Palm Towers), then Katara low-rise.
-  const city = [
-    "M0 120V92H96V84h18v8",                                  // low-rise
-    "H128V82h22V72h18V50l8-8h20l8 8V72h16V80h34V92",          // Museum of Islamic Art: central cube, chamfered top, uneven steps
-    "H300V86h20v6H452V80h22v12h14V74h18v18H560",              // low-rise
-    "V46h8v-6h16v6h8V92",                                     // tower
-    "H612V32C612 14 646 14 646 32V92",                        // Doha Tower (domed)
-    "H660Q676 62 660 30H698Q682 62 698 92",                   // Tornado Tower (waisted)
-    "H714V40l-5-10h30l-5 10V92H744V40l-5-10h30l-5 10V92",       // Palm Towers (twins)
-    "H786V50h22V92H818V38l26-8V92H856V58h18V92",              // towers
-    "H1060V80h24v12H1130V72h16v20H1220V84h30v8H1320V78h20v14H1440V120H0z",
-  ].join("");
-  return `<svg class="sky" viewBox="0 0 1440 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><circle cx="896" cy="96" r="54" class="sun"/><path d="${city}" class="city"/></svg>`;
+  // Hand-drawn Doha silhouette on a 1440x120 grid; the ground/sea band runs from y=92.
+  // Each building is its own shape standing on y=94 (2 units under the ground line, so no seam),
+  // drawn before the ground so it can rise out from behind it. Left to right: Corniche low-rise,
+  // Museum of Islamic Art, low-rise, a tower, Doha Tower's dome, Tornado Tower's waist,
+  // the twin Palm Towers, three towers, then Katara low-rise.
+  const B = [
+    [105,  "M96 94V84h18V94z"],
+    [191,  "M128 94V82h22V72h18V50l8-8h20l8 8V72h16v8h34V94z"],    // Museum of Islamic Art
+    [310,  "M300 94V86h20V94z"],
+    [463,  "M452 94V80h22V94z"],
+    [497,  "M488 94V74h18V94z"],
+    [576,  "M560 94V46h8v-6h16v6h8V94z"],
+    [629,  "M612 94V32C612 14 646 14 646 32V94z"],                 // Doha Tower
+    [679,  "M660 94V92Q676 62 660 30H698Q682 62 698 92V94z"],      // Tornado Tower
+    [724,  "M714 94V40l-5-10h30l-5 10V94z"],                        // Palm Towers
+    [754,  "M744 94V40l-5-10h30l-5 10V94z"],
+    [797,  "M786 94V50h22V94z"],
+    [831,  "M818 94V38l26-8V94z"],
+    [865,  "M856 94V58h18V94z"],
+    [1072, "M1060 94V80h24V94z"],
+    [1138, "M1130 94V72h16V94z"],
+    [1235, "M1220 94V84h30V94z"],
+    [1330, "M1320 94V78h20V94z"],
+  ];
+  // Rise order: a ripple outward from the centre of the frame (x=720). The slice crop keeps the
+  // centre on every screen width, so phones see the first buildings move at once, with no dead
+  // pause while off-screen ones animate. ~0.6ms per unit keeps the whole wave under half a second.
+  const city = B.map(([cx, d]) => `<path d="${d}" style="--d:${Math.round(Math.abs(cx - 720) * 0.6)}ms"/>`).join("");
+  return `<svg class="sky" viewBox="0 0 1440 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><circle cx="896" cy="96" r="54" class="sun"/><g class="city">${city}</g><path d="M0 92H1440V120H0z" class="ground"/></svg>`;
 }
 const SKY = skyline();
 export function banner(S, ctx) {
