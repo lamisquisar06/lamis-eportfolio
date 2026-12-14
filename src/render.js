@@ -39,6 +39,7 @@ const P = {
   video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  tick: '<path d="m5 12 5 5 9-10"/>',
   clip: '<path d="m20 11-8.2 8.2a5 5 0 0 1-7-7L13 4.4a3.4 3.4 0 0 1 4.8 4.8l-8 8a1.7 1.7 0 0 1-2.4-2.4L15 7.2"/>',
   'md-bold': '<path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/>',
   'md-italic': '<path d="M11 5h7M6 19h7M15 5 9 19"/>',
@@ -199,7 +200,7 @@ export function home(S, c, ctx) {
   const L = ctx.L, o = S.owner, all = sorted(c), { papers, media } = split(c);
   const n = { all: all.length, class: all.filter(r => r.kind === "class").length, beyond: all.filter(r => r.kind !== "class").length, docs: all.filter(r => docsOf(c, r).length).length };
   const hasOverall = (c.overall || []).length, newest = S.courses[0], earlier = newest && newest.id !== c.id;
-  const chip = (k, l) => `<li><button type="button" class="chip" data-f="${k}" aria-pressed="${k === "all"}"><span>${l}</span><span class="n">${n[k]}</span></button></li>`;
+  const seg = (k, l) => `<button type="button" data-f="${k}" aria-pressed="${k === "all"}"><span>${l}</span><span class="n">${n[k]}</span></button>`;
   let list = "";
   if (all.length > MONTHS_FROM) {
     const groups = [];
@@ -218,8 +219,11 @@ ${hasOverall ? `<p class="ovl"><a class="more" href="${L.overall(c.id)}">${icon(
 </section>
 <section class="contents" aria-labelledby="h-refl">
 <div class="titlerow"><h2 id="h-refl">Reflections <span class="n">${all.length}</span></h2>${edBtn(ctx, "newrefl", "", "+ New reflection")}</div>
-${all.length > 1 ? `<div class="filters" hidden><ul class="chips" aria-label="Filter reflections">${chip("all", "All")}${chip("class", "In class")}${chip("beyond", 'Beyond<span class="sm-sr"> class</span>')}${chip("docs", "Attached work")}</ul>
-<p class="count" id="count" role="status">Showing all ${all.length} reflections</p></div>` : ""}
+${all.length > 1 ? `<div class="filters" hidden><div class="fbar">
+<div class="seg" role="group" aria-label="Kind of reflection"><span class="thumb" aria-hidden="true"></span>${seg("all", "All")}${seg("class", "In class")}${seg("beyond", 'Beyond<span class="sm-sr"> class</span>')}</div>
+${n.docs && n.docs < all.length ? `<button type="button" class="tog" data-docs aria-pressed="false">${icon("clip", "i c-off")}${icon("tick", "i c-on")}<span>Attached work</span><span class="n">${n.docs}</span></button>` : ""}
+</div>
+<p class="count quiet"><span id="count" role="status" class="sr">Showing all ${all.length} reflections</span> <button type="button" class="reset" data-reset hidden>Show all</button></p></div>` : ""}
 ${all.length ? list + closing : `<p class="empty">No reflections yet.</p>`}
 </section>
 <div class="side">
