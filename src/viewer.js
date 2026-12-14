@@ -21,11 +21,53 @@ if (dlg && typeof dlg.showModal === "function") {
     $("vw-t").textContent = a.dataset.title || a.textContent.trim();
     $("vw-k").textContent = a.dataset.kind || "";
     open.href = a.href;
-    body.replaceChildren(fallback(a));
-    closing = false; dlg.classList.remove("closing");
+    const src = previewOf(a.href);
+    body.replaceChildren(src ? frame(src, a) : fallback(a));
+    closing = false; dlg.classList.remove("leaving");
     dlg.showModal();
     $("vw-c").focus();
     history.pushState({ viewer: 1 }, "");
+  }
+  // Google's own viewer for a Drive file, Doc or folder. Only Google hosts are framed
+  // (the CSP's frame-src allows just these two); anything else gets the fallback.
+  function previewOf(href) {
+    let u; try { u = new URL(href); } catch (e) { return null; }
+    const ok = s => /^[\w-]{20,}$/.test(s);
+    if (u.hostname === "drive.google.com") {
+      let m = u.pathname.match(/^\/file\/d\/([\w-]+)/);
+      if (m && ok(m[1])) return `https://drive.google.com/file/d/${m[1]}/preview`;
+      m = u.pathname.match(/^\/drive\/(?:u\/\d+\/)?folders\/([\w-]+)/);
+      if (m && ok(m[1])) return `https://drive.google.com/embeddedfolderview?id=${m[1]}#grid`;
+    }
+    if (u.hostname === "docs.google.com") {
+      const m = u.pathname.match(/^\/(document|spreadsheets|presentation)\/d\/([\w-]+)/);
+      // Uploaded Word/Excel/PowerPoint files (33-character ids) preview through Drive;
+      // files made in Google Docs, Sheets or Slides have their own preview page.
+      if (m && ok(m[2])) return m[2].length < 40
+        ? `https://drive.google.com/file/d/${m[2]}/preview`
+        : `https://docs.google.com/${m[1]}/d/${m[2]}/preview`;
+    }
+    return null;
+  }
+  // The preview, with a calm placeholder until Google's viewer has drawn. If it is slow,
+  // the placeholder offers the Drive link rather than leaving a blank panel.
+  function frame(src, a) {
+    const wrap = document.createElement("div"); wrap.className = "dw-f";
+    const wait = document.createElement("div"); wait.className = "dw-wait"; wait.setAttribute("role", "status");
+    const msg = document.createElement("p"); msg.textContent = "Loading the preview…";
+    wait.append(msg);
+    const f = document.createElement("iframe");
+    f.title = `${a.dataset.title || "File"} preview`;
+    f.src = src;
+    f.allow = "fullscreen; autoplay";
+    f.setAttribute("allowfullscreen", "");
+    let slow = setTimeout(() => {
+      msg.textContent = "The preview is taking a while.";
+      const b = open.cloneNode(true); b.removeAttribute("id"); b.className = "btn"; wait.append(b);
+    }, 9000);
+    f.addEventListener("load", () => { clearTimeout(slow); wrap.classList.add("ready"); }, { once: true });
+    wrap.append(f, wait);
+    return wrap;
   }
   // Shown when a link can't be previewed here: the file is one tap away.
   function fallback(a) {
@@ -38,9 +80,9 @@ if (dlg && typeof dlg.showModal === "function") {
   function finish() {
     if (!dlg.open || closing) return;
     closing = true;
-    const done = () => { dlg.classList.remove("closing"); dlg.close(); body.replaceChildren(); closing = false; if (opener?.isConnected) opener.focus(); };
+    const done = () => { dlg.classList.remove("leaving"); dlg.close(); body.replaceChildren(); closing = false; if (opener?.isConnected) opener.focus(); };
     if (calm.matches) return done();
-    dlg.classList.add("closing");
+    dlg.classList.add("leaving");
     setTimeout(done, 220);
   }
   // Every way of closing goes through history, so Back and the Close button agree.

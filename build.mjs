@@ -70,7 +70,7 @@ ${r.view === "404" || r.view === "admin" ? '<meta name="robots" content="noindex
 <dialog id="viewer" class="drawer" aria-labelledby="vw-t"><div class="dw">
 <header class="dw-h"><div class="dw-tt"><small id="vw-k"></small><h2 id="vw-t"></h2></div>
 <div class="dw-a"><button type="button" class="dw-b dw-x" id="vw-x" aria-pressed="false"><span class="sr">Wider view</span>${R.icon("expand", "i ex")}${R.icon("shrink", "i sh")}</button>
-<a class="btn light dw-o" id="vw-o" href="#" target="_blank" rel="noopener">Open<span class="lg"> in Google Drive</span> ${R.icon("ext")}<span class="sr"> (opens in a new tab)</span></a>
+<a class="btn light dw-o" id="vw-o" href="#" target="_blank" rel="noopener"><span>Open<span class="lg"> in Google Drive</span></span> ${R.icon("ext")}<span class="sr"> (opens in a new tab)</span></a>
 <button type="button" class="dw-b" id="vw-c"><span class="sr">Close</span>${R.icon("close")}</button></div></header>
 <div class="dw-body" id="vw-b"></div></div></dialog>
 <dialog id="dlg"><form class="dlg" id="dlgf" method="dialog"></form></dialog>

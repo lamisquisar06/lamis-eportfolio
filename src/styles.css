@@ -304,6 +304,12 @@ dialog.drawer::backdrop{background:rgba(44,24,18,.26);-webkit-backdrop-filter:bl
 .dw-x .sh,.drawer.wide .dw-x .ex{display:none}.drawer.wide .dw-x .sh{display:block}
 .dw-body{flex:1;min-height:0;position:relative;background:var(--soft)}
 .dw-body iframe{display:block;width:100%;height:100%;border:0;background:var(--card)}
+.dw-f{position:absolute;inset:0}
+.dw-wait{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;color:var(--mute);font-size:16px;
+  background:var(--soft);transition:opacity .3s ease-out,visibility 0s .3s}
+.dw-wait::before{content:"";width:44px;height:56px;border-radius:6px;background:var(--card);border:1px solid var(--rule2);animation:dw-breathe 1.6s ease-in-out infinite}
+.dw-f.ready .dw-wait{opacity:0;visibility:hidden;pointer-events:none}
+@keyframes dw-breathe{50%{opacity:.45;transform:translateY(-2px)}}
 .dw-none{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;height:100%;padding:24px;text-align:center;color:var(--mute);font-size:17px}
 @keyframes dw-in{from{transform:translateX(calc(100% + 24px))}}
 @keyframes dw-out{to{transform:translateX(calc(100% + 24px))}}
@@ -313,12 +319,12 @@ dialog.drawer::backdrop{background:rgba(44,24,18,.26);-webkit-backdrop-filter:bl
 @keyframes bd-out{to{opacity:0}}
 dialog.drawer[open]{animation:dw-in .42s cubic-bezier(.2,0,0,1)}
 dialog.drawer[open]::backdrop{animation:bd-in .3s ease-out}
-dialog.drawer.closing{animation:dw-out .22s cubic-bezier(.3,0,1,1) forwards}
-dialog.drawer.closing::backdrop{animation:bd-out .22s linear forwards}
+dialog.drawer.leaving{animation:dw-out .22s cubic-bezier(.3,0,1,1) forwards}
+dialog.drawer.leaving::backdrop{animation:bd-out .22s linear forwards}
 @media(max-width:600px){
-  dialog.drawer,dialog.drawer.wide{inset:10px 0 0 0;width:100%;border-radius:20px 20px 0 0}
+  dialog.drawer,dialog.drawer.wide{inset:10px auto 0 0;width:100vw;border-radius:20px 20px 0 0}
   dialog.drawer[open]{animation-name:dw-up}
-  dialog.drawer.closing{animation-name:dw-down}
+  dialog.drawer.leaving{animation-name:dw-down}
   .dw-h{padding:12px 10px 12px 18px;gap:8px}
   .dw-x,.dw-a .lg{display:none}
   .dw-a .btn{padding:0 14px}
@@ -392,8 +398,8 @@ a:is(:hover,:focus-visible)>[data-i=left]{transform:translateX(-3px)}
   html{scroll-behavior:auto}
   .banner:not(.compact) .sky .city path{animation:none}
   .pin>.banner.compact,.pin.on>.banner.compact{transform:none}   /* the bar fades in place instead of sliding */
-  dialog.drawer[open],dialog.drawer.closing{animation-name:bd-in}   /* the drawer fades in place */
-  dialog.drawer.closing{animation-name:bd-out}
+  dialog.drawer[open],dialog.drawer.leaving{animation-name:bd-in}   /* the drawer fades in place */
+  dialog.drawer.leaving{animation-name:bd-out}
   dialog.drawer{transition:none}
   .banner:not(.compact) .sky .sun{animation:glow .6s ease-out both}   /* no movement; a gentle brighten stays */
   .picker[open] .menu,.entry.fx{animation-name:fade;animation-delay:0s}
