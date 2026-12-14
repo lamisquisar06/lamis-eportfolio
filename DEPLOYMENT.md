@@ -155,11 +155,29 @@ supabase secrets set SITE_ORIGIN=https://<site-name>.netlify.app DEPLOY_HOOK_URL
 
 | Host | Differences |
 |---|---|
-| **Vercel** | Import the repo. `vercel.json` sets the build and headers. Same three env variables. Deploy hook: Project → Settings → Git → Deploy Hooks. Site URL is `https://<name>.vercel.app`. |
+| **Vercel** | Import the repo. `vercel.json` sets the build and the same headers as `netlify.toml`. Same three env variables. Deploy hook: Project → Settings → Git → Deploy Hooks. Site URL is `https://<name>.vercel.app`. Steps below. |
 | **Cloudflare Pages** | Build command `node build.mjs`, output `dist`, env `NODE_VERSION=24` plus the three variables. Copy the headers from `netlify.toml` into a `_headers` file (`/*` followed by the header lines) inside `dist/`, or add it to `build.mjs`. Deploy hook: Settings → Builds → Deploy hooks. |
 | **GitHub Pages** | Can't set security headers or deploy hooks (needs a GitHub Action). Not recommended. |
 
 Whichever host you use, update `SITE_URL`, `SITE_ORIGIN`, the Supabase redirect URLs and `DEPLOY_HOOK_URL` to match.
+
+### Moving from Netlify to Vercel
+> 🎯 **Why:** Vercel's free Hobby plan builds the site without a monthly build allowance like Netlify's credits (limit: 100 deployments a day). Hobby is for personal, non-commercial sites, which fits an e-portfolio.
+
+1. **Sign up** at vercel.com → **Continue with GitHub**, using the GitHub account that owns the repo. Pick the free **Hobby** plan.
+2. **Add New → Project → Import** the repo. Leave Framework Preset as **Other**; `vercel.json` sets the build command and the `dist` folder.
+3. Before the first deploy, open **Environment Variables** and add, for Production and Preview:
+   - `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`: the same values as on Netlify.
+   - `SITE_URL`: `https://<name>.vercel.app` (the address Vercel gives the project; set it after the first deploy if you don't know it yet, then redeploy).
+4. **Deploy.** Open the address and check a page, a reflection and a document.
+5. **Settings → Git → Deploy Hooks:** create a hook named `publish` on branch `main` and copy its URL (keep it private: anyone with it can start a build).
+6. **Supabase → Edge Functions → Secrets:** set `DEPLOY_HOOK_URL` to the Vercel hook URL and `SITE_ORIGIN` to `https://<name>.vercel.app` (no slash at the end).
+7. **Supabase → Authentication → URL Configuration:** set Site URL to `https://<name>.vercel.app` and add `https://<name>.vercel.app/admin/` to the Redirect URLs. Keep the Netlify entries until the move is done.
+8. **Check:** sign in at `/admin/`, make a small edit, press **Publish changes**, and see it on the Vercel site a minute later.
+9. **Previews:** `vercel.json` builds only the `main` branch (plus Publish, through the deploy hook), so branches make no Vercel builds. Changes are checked on Netlify's deploy previews, which use no Netlify credits; `netlify.toml` skips Netlify's production builds.
+10. **Later:** once Netlify builds run again, point the old `netlify.app` address at the new one (a `/* https://<name>.vercel.app/:splat 301!` line in a `_redirects` file on that build), so old links keep working.
+
+Link previews (WhatsApp, LinkedIn) use `SITE_URL`; without it the build falls back to Vercel's own `VERCEL_PROJECT_PRODUCTION_URL`, and a preview build uses its own address for the picture.
 
 ---
 
