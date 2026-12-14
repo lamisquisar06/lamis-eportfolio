@@ -12,27 +12,27 @@ web
 
 Confirmed order of importance:
 
-1. **Honors instructors / graders** (for example Dr. Iglal, HONS 102). They open the portfolio to assess a semester: read the summary, open reflections, open attached papers. Often reviewing many students' portfolios in one sitting, on a laptop.
+1. **Honors instructors / graders** (for example Dr. Iglal, HONS 102). They open the portfolio to assess a semester: read the summary, open reflections, open attached documents. Often reviewing many students' portfolios in one sitting, on a laptop.
 2. **Honors Program office.** Checks the student's progress across semesters.
-3. **Lamis Quisar (owner).** BBA student planning to major in MIS. Signs in with an email link to add semesters, reflections, papers and media, then publishes.
+3. **Lamis Quisar (owner).** BBA student planning to major in MIS. Signs in with an email link to add semesters, reflections, documents and multimedia, then publishes.
 4. **Future employers / recruiters.** Arrive from her CV or LinkedIn and skim who she is.
 
 The site is maintained technically by Farook, who reviews every change before it goes live.
 
 ## Product Purpose
 
-An Honors Program e-portfolio for Qatar University: one place that shows, per semester, the course summary, the student's reflections (in class and beyond class), the overall course reflection, and the papers and media that go with them. Moved from Notion so it is faster, cleaner and fully owned.
+An Honors Program e-portfolio for Qatar University: one place that shows, per semester, the course summary, the student's reflections (Lectures and Beyond class), the overall course reflection, and the documents and multimedia that go with them. Moved from Notion so it is faster, cleaner and fully owned.
 
 Success: a grader finds the summary, any reflection and any paper within seconds without hunting; Lamis keeps it up to date herself, semester after semester; the site keeps working for years with almost no maintenance. *(Success wording from repo and conversation; the owner skipped that interview question.)*
 
 ## Positioning
 
-A student-owned, multi-semester Honors record rather than a generic portfolio template: content is structured as semesters → numbered reflections → attached papers, with an overall course reflection closing each semester, mirroring how the Honors Program assesses work.
+A student-owned, multi-semester Honors record rather than a generic portfolio template: content is structured as semesters → numbered reflections → attached documents, with an overall course reflection closing each semester, mirroring how the Honors Program assesses work.
 
 ## Operating Context
 
-- Content follows the Honors course structure: term, course code and title, section, instructor, headline, short summary, overall reflection, Google Drive folder; reflections typed as class, guest speaker, workshop or experiential learning, usually dated; papers and media mostly Google Docs/Drive links (uploads also supported).
-- The newest semester is the home page; older semesters live at `/semesters/<id>/`; reflection links never change. *(from repo)*
+- Content follows the Honors course structure: term, course code and title, section, instructor, headline, short summary, overall reflection, Google Drive folder; reflections typed as class, guest speaker, workshop or experiential learning, usually dated; documents and multimedia mostly Google Docs/Drive links (uploads also supported).
+- The home page holds About me, Contact me and the list of semesters (grouped by academic year once there are more than four). Each semester has its own page at `/semesters/<id>/` with its reflections (Lectures and Beyond class tabs, each numbered 1..n by date), all documents and all multimedia. A multimedia item that links a Google Drive folder of photos gets its own gallery at `/semesters/<id>/media/<item>/`, built from the image files in that folder. Reflection links never change; the old `/semesters/` and `/semesters/<id>/documents/` addresses forward to the new places.
 - Graders may receive a direct link to a single reflection, so every page must stand on its own. *(from repo: breadcrumbs, shared links)*
 
 ## Capabilities and Constraints
@@ -42,7 +42,7 @@ A student-owned, multi-semester Honors record rather than a generic portfolio te
 - Security is a hard requirement: strict CSP (`script-src 'self'`, no inline scripts), RLS, no secret keys in the browser, all content escaped, links limited to `https://` or same-site paths. *(from repo: SECURITY.md)*
 - Long text fields accept a safe Markdown subset; stored format is an array of paragraphs, unchanged. *(from repo)*
 - Hosting: Netlify (portable to Vercel or Cloudflare Pages). Repo `lamisquisar06/lamis-eportfolio`.
-- Must scale to many semesters and many papers/media without redesign (confirmed by the owner).
+- Must scale to many semesters and many documents and multimedia items without redesign (confirmed by the owner).
 - Nothing reaches another party (push, publish, email) without the maintainer's confirmation.
 
 ## Brand Commitments
@@ -57,13 +57,13 @@ Confirmed by the owner during the redesign (visual details are DESIGN.md's job; 
 
 ## Evidence on Hand
 
-- Real content in `content.seed.json` (and live in Supabase): Fall 2026, HONS 102 Introduction to Honors, Section L54, Dr. Iglal; 11 reflections; papers: CV, Personal Manifesto, Entrepreneurial Interview, Practitioner Assignment, Global Citizenship essay; media: Pictures (Drive folder), Interview audio recording.
+- Real content in `content.seed.json` (and live in Supabase): Fall 2026, HONS 102 Introduction to Honors, Section L54, Dr. Iglal; 11 reflections; documents: CV, Personal Manifesto, Entrepreneurial Interview, Practitioner Assignment, Global Citizenship essay; multimedia: Pictures (Drive folder, shown as an on-site gallery), Interview audio recording.
 - CV and LinkedIn links; QU email `lq2504148@qu.edu.qa`.
 - No profile photo yet. No testimonials, grades or awards are on file; never invent any.
 
 ## Product Principles
 
-1. **The grader's first minute decides.** Summary, reflections and papers are reachable from the first screen.
+1. **The grader's first minute decides.** Summary, reflections and documents are reachable from the first screen.
 2. **Her words, unedited.** Design frames the student's writing; it never rewrites or embellishes it.
 3. **Grows without redesign.** Every layout choice must hold for many semesters and many files.
 4. **Works without the database.** Static first; editing is a convenience, never a dependency for visitors.

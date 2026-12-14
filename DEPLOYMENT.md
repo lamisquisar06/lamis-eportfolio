@@ -183,6 +183,12 @@ Link previews (WhatsApp, LinkedIn) use `SITE_URL`; without it the build falls ba
 
 ---
 
+## What the build does on each publish
+
+- **Photo galleries.** A multimedia item whose link is a Google Drive folder is read at build time through Drive's public folder view; its image files become an on-site gallery page. Audio, video and other files in that folder are left out. The folder must be shared as "Anyone with the link". If Drive can't be reached, the build still succeeds and the item stays a plain link to the folder; the next publish tries again. New photos added to the folder appear after the next publish.
+- **Fresh scripts and styles.** Every script and style address carries `?v=` plus a short fingerprint of the code, so a visitor never gets a new page with an old cached script.
+- **Old addresses.** `/semesters/` and `/semesters/<id>/documents/` are small forwarding pages (marked noindex, left out of the sitemap) that send visitors to the home page and to the semester's Documents section.
+
 ## 12. Later tasks
 > 🎯 **Why:** common changes after go-live, each in a few steps.
 
