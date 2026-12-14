@@ -94,8 +94,13 @@ button{font:inherit;cursor:pointer}
 .lead{margin-top:14px;font-size:18px;line-height:1.6;color:var(--ink2);max-width:62ch}
 .lead p{margin:0 0 .4em}
 .ovl{margin-top:8px}.ovl .more .i{width:18px;height:18px}
-.earlier{font-size:14.5px;color:var(--mute)}
-.earlier a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+.semrow .up{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding-right:6px;font-weight:600;font-size:14.5px;text-decoration:none}
+.semrow .up .back{width:18px;height:18px}
+.semrow .up:hover{text-decoration:underline}
+.intro>h1{font-size:clamp(28px,3.4vw,38px);max-width:24ch}
+.intro>h1 .sub{display:block;margin-top:8px;font-size:.72em;color:var(--ink2)}
+.drive{margin:2px 4px 0}
+.drive a{display:inline-flex;gap:10px;align-items:center;min-height:44px;font-weight:600;font-size:15px}
 .jump{display:none}
 @media(max-width:900px){
   .page{grid-template-areas:"intro" "list" "docs" "more"}
@@ -107,9 +112,50 @@ button{font:inherit;cursor:pointer}
 .closing span{flex:1}.closing b{display:block;font-weight:700}.closing small{color:var(--mute);font-size:14px}
 .closing .i{color:var(--m)}
 .month{margin-top:18px}
-.month>h3{font-family:var(--sans);font-size:14px;font-weight:700;color:var(--m);margin:0 0 4px}
+.month>h4{font-family:var(--sans);font-size:14px;font-weight:700;color:var(--m);margin:0 0 4px}
 .contents>.titlerow h2{font-size:26px}
 .titlerow h2 .n,.pocket h2 .n{font-family:var(--sans);font-size:14px;font-weight:600;color:var(--mute2);margin-left:6px}
+
+.tabs{margin-top:14px}
+.ph{font-size:21px;margin:26px 0 0}
+.panel:first-of-type .ph{margin-top:14px}
+.tabbed .ph{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
+.ph .n{font-family:var(--sans);font-size:14px;font-weight:600;color:var(--mute2);margin-left:6px}
+.panel:focus-visible{outline-offset:6px}
+
+/* ---------- portfolio home: about, contact, then every semester ---------- */
+.hm{padding-top:30px;padding-bottom:56px;display:grid;gap:40px}
+.hm-top{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px 48px;align-items:start}
+.hm-top>:only-child{grid-column:1/-1}
+@media(max-width:900px){.hm-top{grid-template-columns:minmax(0,1fr)}}
+.hm h2{font-size:clamp(24px,2.6vw,28px)}
+.hm-about .lead{margin-top:10px;max-width:60ch}
+.hm-contact{padding-bottom:12px}
+.hm-contact h2{font-size:21px}
+.hm-contact .links a,.hm-contact .mail{font-size:15.5px}
+.hm-sems>.meta{margin-top:4px}
+.sems{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:12px}
+.sem-i{position:relative}
+.sem{display:grid;grid-template-columns:10.5em minmax(0,1fr) auto 18px;gap:4px 24px;align-items:center;padding:18px 20px;border:1px solid var(--rule2);border-radius:var(--r);background:var(--card);color:var(--ink);text-decoration:none;transition:border-color .15s,background .15s}
+@media(hover:hover){.sem:hover{border-color:var(--m);background:var(--hover)}.sem:hover .sem-name{color:var(--m)}}
+.sem:focus-visible{background:var(--hover)}
+.sem-term{font-family:var(--serif);font-size:21px;line-height:1.2;color:var(--m)}
+.sem-name{font-weight:600;font-size:16.5px;line-height:1.35}
+.sem-name small{display:block;margin-top:3px;font-weight:400;font-size:14.5px;color:var(--mute)}
+.sem-n{font-size:13.5px;font-weight:600;color:var(--mute2);text-align:right}
+.sem .go{width:18px;height:18px;color:var(--m)}
+.tag{display:inline-block;vertical-align:middle;margin-left:6px;padding:2px 9px;border-radius:999px;background:var(--soft);font-family:var(--sans);font-size:12.5px;font-weight:700;color:var(--m2);letter-spacing:.01em}
+@media(max-width:760px){
+  .sem{grid-template-columns:minmax(0,1fr) 18px;padding:16px 16px 16px 18px}
+  .sem-term,.sem-name,.sem-n{grid-column:1}.sem .go{grid-column:2;grid-row:1/4}
+  .sem-n{text-align:left;margin-top:4px}
+}
+.sem-y{list-style:none}
+.sem-y+.sem-y{margin-top:14px}
+.sem-y>h3{font-family:var(--sans);font-size:14px;font-weight:700;color:var(--m);margin:0 0 8px}
+.sem-y>.sems{margin-top:0}
+body.admin .sem{padding-right:84px}
+.sem-i .eb{position:absolute;right:46px;top:16px}
 
 /* ---------- semester dropdown ---------- */
 .picker{position:relative}
@@ -177,29 +223,17 @@ html[data-ts="3"]{--ts:1.25}
 
 /* ---------- contents + pocket ---------- */
 
-/* Filters: a segmented control for the kind (one of three), and a separate on/off for attached work,
-   so the two combine ("In class, with attached work"). Both keep 44px+ tap targets. */
-.fbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-top:14px}
+/* Reflection tabs (Lectures / Beyond class): a segmented control with a sliding highlight. 44px+ tap targets. */
 .seg{position:relative;display:inline-grid;grid-auto-flow:column;padding:3px;border-radius:999px;background:var(--soft);border:1px solid var(--rule2)}
 .seg button{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:none;color:var(--ink2);font-size:15px;font-weight:600;white-space:nowrap}
-.seg button[aria-pressed=true]{background:var(--m);color:var(--on-m)}
-.seg.live button[aria-pressed=true]{background:none}
+.seg button[aria-selected=true]{background:var(--m);color:var(--on-m)}
+.seg.live button[aria-selected=true]{background:none}
 .seg .thumb{position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:999px;background:var(--m);box-shadow:0 1px 3px rgba(79,11,31,.22);opacity:0;pointer-events:none}
 .seg.live .thumb{opacity:1}
-.seg .n,.tog .n{margin-left:8px;font-size:13px;color:var(--mute2);font-variant-numeric:tabular-nums}
-.seg [aria-pressed=true] .n{color:var(--on-m);opacity:.85}
-.tog{display:inline-flex;align-items:center;gap:7px;min-height:50px;padding:0 16px 0 13px;border-radius:999px;border:1px solid var(--rule2);background:none;color:var(--ink2);font-size:15px;font-weight:600}
-.tog .i{width:18px;height:18px;flex:none}
-.tog .c-on,.tog[aria-pressed=true] .c-off{display:none}
-.tog[aria-pressed=true] .c-on{display:block}
-.tog[aria-pressed=true]{border-color:var(--m);background:#f5e4e6;color:var(--m2)}
-.tog[aria-pressed=true] .n{color:var(--m2)}
-.seg button[aria-disabled=true],.tog[aria-disabled=true]{color:var(--mute2);opacity:.55;cursor:default}
-@media(hover:hover){.seg button:not([aria-pressed=true],[aria-disabled=true]):hover{color:var(--m)}.tog:not([aria-pressed=true],[aria-disabled=true]):hover{background:var(--hover);border-color:var(--dashed)}}
-@media(max-width:520px){.seg{display:grid;width:100%;grid-auto-columns:minmax(0,1fr)}.seg button{padding:0 8px}.seg .n,.tog .n{margin-left:6px}.sm-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
-.count{margin-top:10px;font-size:14px;color:var(--mute2)}
-.count.quiet{margin:0}
-.count .reset{min-height:44px;padding:0 4px;border:0;background:none;color:var(--m);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.seg .n{margin-left:8px;font-size:13px;color:var(--mute2);font-variant-numeric:tabular-nums}
+.seg [aria-selected=true] .n{color:var(--on-m);opacity:.85}
+@media(hover:hover){.seg button:not([aria-selected=true]):hover{color:var(--m)}}
+@media(max-width:520px){.seg{display:grid;width:100%;grid-auto-columns:minmax(0,1fr)}.seg button{padding:0 8px}.seg .n{margin-left:6px}.sm-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 .toc{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--rule)}
 .toc>li{position:relative;border-bottom:1px solid var(--rule)}
 .row{display:grid;grid-template-columns:2.6em minmax(0,1fr) auto;gap:2px 14px;align-items:baseline;margin-inline:-8px;padding:13px 14px 13px 12px;color:var(--ink);text-decoration:none;border-radius:8px;transition:background .15s,color .15s}
@@ -418,10 +452,10 @@ dialog.drawer.leaving::backdrop{animation:bd-out .22s linear forwards}
    Body copy stays at 17px+; secondary lines (dates, file types, counts, captions) step up to 14–16px,
    since a phone is held farther from tiny type than a laptop screen is. */
 @media(max-width:600px){
-  .head span,.brand small,.menu small,.file small,.pn small,.attached small,.seg .n,.tog .n{font-size:14px}
-  .row .meta,.count,.month>h3,.titlerow h2 .n,.pocket h2 .n,.foot,.closing small{font-size:15px}
-  .meta,.crumbs ol,.earlier,.jump a,.picker summary,.file small.blurb,.seg button,.tog{font-size:15.5px}
-  .ex,.file .t,.attached a,.links a,.mail,.more,.pn a,.btn,.menu b,.empty,.small-prose{font-size:16px}
+  .head span,.brand small,.menu small,.file small,.pn small,.attached small,.seg .n{font-size:14px}
+  .row .meta,.month>h4,.titlerow h2 .n,.pocket h2 .n,.foot,.closing small{font-size:15px}
+  .meta,.crumbs ol,.semrow .up,.jump a,.picker summary,.file small.blurb,.seg button,.sem-n,.sem-name small{font-size:15.5px}
+  .ex,.file .t,.attached a,.links a,.mail,.more,.drive a,.pn a,.btn,.menu b,.empty,.small-prose{font-size:16px}
   .name{font-size:17.5px}
   .prose{--read:1.125rem}
   .prose p,.prose li{hyphens:auto;-webkit-hyphens:auto;hyphenate-limit-chars:8 4 4}
@@ -455,10 +489,9 @@ dialog.drawer.leaving::backdrop{animation:bd-out .22s linear forwards}
 .entry.fx{animation:fadein .28s cubic-bezier(.16,1,.3,1) calc(var(--i,0) * 35ms) both}
 .seg button{transition:color .2s}
 .seg.ready .thumb{transition:transform .28s cubic-bezier(.2,.8,.2,1),width .28s cubic-bezier(.2,.8,.2,1)}
-.tog{transition:background-color .15s,color .15s,border-color .15s,transform .12s}
-.seg button:not([aria-disabled=true]):active,.tog:not([aria-disabled=true]):active{transform:scale(.97)}
+.seg button:active{transform:scale(.97)}
 /* arrows lean toward where the link goes */
-.btn .i,.file .go,.attached .go,.more [data-i=right],.closing [data-i=right],.pn .i,.links .i,.menu .all .i,.crumbs .back{transition:transform .18s cubic-bezier(.16,1,.3,1)}
+.btn .i,.file .go,.sem .go,.attached .go,.more [data-i=right],.closing [data-i=right],.pn .i,.links .i,.menu .all .i,.crumbs .back,.semrow .up .back{transition:transform .18s cubic-bezier(.16,1,.3,1)}
 a:is(:hover,:focus-visible)>[data-i=ext],a:is(:hover,:focus-visible) .go{transform:translate(2px,-2px)}
 a:is(:hover,:focus-visible)>[data-i=right]{transform:translateX(3px)}
 a:is(:hover,:focus-visible)>[data-i=left]{transform:translateX(-3px)}
@@ -480,9 +513,9 @@ a:is(:hover,:focus-visible)>[data-i=left]{transform:translateX(-3px)}
   .banner:not(.compact) .sky .sun{animation:glow .6s ease-out both}   /* no movement; a gentle brighten stays */
   .picker[open] .menu,.entry.fx{animation-name:fade;animation-delay:0s}
   @keyframes fade{from{opacity:0}to{opacity:1}}
-  .picker .cv,.seg button,.seg .thumb,.tog,.btn .i,.file .go,.attached .go,.more [data-i=right],.closing [data-i=right],.pn .i,.links .i,.menu .all .i,.crumbs .back{transition:none}
+  .picker .cv,.seg button,.seg .thumb,.btn .i,.sem .go,.file .go,.attached .go,.more [data-i=right],.closing [data-i=right],.pn .i,.links .i,.menu .all .i,.crumbs .back{transition:none}
   a:is(:hover,:focus-visible)>[data-i],a:is(:hover,:focus-visible) .go{transform:none}
-  .seg button:active,.tog:active{transform:none}
+  .seg button:active{transform:none}
   @view-transition{navigation:none}
 }
 
@@ -491,10 +524,11 @@ a:is(:hover,:focus-visible)>[data-i=left]{transform:translateX(-3px)}
   html,body{background:var(--card)}
   .frame{border:0;box-shadow:none;margin:0;max-width:none}
   .banner.compact{position:static}
-  .sky,.pin,.acts,.pshare,.picker,.filters,.jump,.pn,.side,.pocket,#abar,.skip,.eb,.add,.crumbs .back{display:none!important}
+  .sky,.pin,.acts,.pshare,.picker,.tabs,.semrow .up,.jump,.pn,.side,.pocket,#abar,.skip,.eb,.add,.crumbs .back{display:none!important}
   .banner{background:none;border:0}.hero{padding:0 0 12px}
   .page,.read{display:block;padding:0}
   .prose{max-width:none;font-size:12pt}
   .prose a[href^="http"]::after,.attached a::after{content:" (" attr(href) ")";font-size:9pt;color:var(--mute);word-break:break-all}
-  .row{break-inside:avoid}
+  .row,.sem{break-inside:avoid}
+  .panel[hidden]{display:block!important}.tabbed .ph{position:static;width:auto;height:auto;clip:auto;margin-top:18px}
 }

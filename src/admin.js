@@ -256,7 +256,7 @@ function editProfile() {
       render(); if (await save("Profile") && old && old !== o.photoUrl) removeIfUnused(old);
     });
 }
-/* ---------- semester order: newest first; the first one is the home page ---------- */
+/* ---------- semester order: newest first; the first one is marked Current on the home page ---------- */
 const SEASON = { winter: 0, spring: 1, summer: 2, fall: 3, autumn: 3 };
 // "Spring 2027" -> 20271; "Fall 2026" -> 20263. null when the term has no year.
 const termKey = t => { const s = String(t || "").toLowerCase(), y = s.match(/\b(?:19|20)\d{2}\b/), m = s.match(/winter|spring|summer|fall|autumn/); return y ? +y[0] * 10 + (m ? SEASON[m[0]] : 0) : null; };
@@ -278,8 +278,8 @@ function editCourse(id) {
     + field("title", "Course title", c.title, { req: 1 }) + `<div class="row2">${field("section", "Section", c.section)}${field("instructor", "Instructor", c.instructor)}</div>`
     + field("headline", "Headline", c.headline, { help: "One line that sums up the semester" }) + field("summary", "Summary visitors see first", c.summary, { md: 1, rows: 3, help: "Two or three sentences." })
     + field("overall", "Overall course reflection", (c.overall || []).join("\n\n"), { md: 1, rows: 10, help: "The first paragraph also shows on the home page." }) + field("driveFolder", "Google Drive folder link", c.driveFolder, { type: "url" })
-    + (!isNew && S.courses.length > 1 ? (() => { const i = S.courses.indexOf(c); return `<div class="f">Order<span class="mv"><button type="button" data-act="semup" data-id="${esc(c.id)}" aria-label="Move up (newer)" ${i === 0 ? "disabled" : ""}>${R.icon("up")}</button><button type="button" data-act="semdown" data-id="${esc(c.id)}" aria-label="Move down (older)" ${i === S.courses.length - 1 ? "disabled" : ""}>${R.icon("down")}</button></span><small>Position ${i + 1} of ${S.courses.length}. Newest first; position 1 is the home page. Moves right away and saves.</small></div>`; })() : "")
-    + (isNew ? `<p class="hint">New semesters are placed by their term: the newest becomes the home page, and a past semester goes below newer ones. You can change the order later in Edit semester.</p>` : ""),
+    + (!isNew && S.courses.length > 1 ? (() => { const i = S.courses.indexOf(c); return `<div class="f">Order<span class="mv"><button type="button" data-act="semup" data-id="${esc(c.id)}" aria-label="Move up (newer)" ${i === 0 ? "disabled" : ""}>${R.icon("up")}</button><button type="button" data-act="semdown" data-id="${esc(c.id)}" aria-label="Move down (older)" ${i === S.courses.length - 1 ? "disabled" : ""}>${R.icon("down")}</button></span><small>Position ${i + 1} of ${S.courses.length}. Newest first; position 1 is listed first and marked Current. Moves right away and saves.</small></div>`; })() : "")
+    + (isNew ? `<p class="hint">New semesters are placed by their term: the newest goes first in the home page list, and a past semester goes below newer ones. You can change the order later in Edit semester.</p>` : ""),
     isNew ? "Add semester" : "Save semester", async f => {
       Object.assign(c, { term: f.term.trim(), code: f.code.trim(), title: f.title.trim(), section: f.section.trim(), instructor: f.instructor.trim(), headline: f.headline.trim(), summary: f.summary.trim(), overall: paras(f.overall), driveFolder: safeUrl(f.driveFolder) });
       if (isNew) { c.id = uid(c.term + " " + c.code); placeCourse(c); if (await save("New semester")) location.href = L.course(S, c.id); return; }
@@ -289,7 +289,7 @@ function editCourse(id) {
 function editRefl(id) {
   const c = course(), isNew = !id, r = isNew ? { id: "", kind: "class", title: "", date: "", body: [], docIds: [] } : c.reflections.find(x => x.id === id);
   const checks = c.documents.map(d => `<label><input type="checkbox" name="docs" value="${esc(d.id)}" ${(r.docIds || []).includes(d.id) ? "checked" : ""}> ${esc(d.title)}</label>`).join("");
-  openForm(isNew ? "New reflection" : "Edit reflection", field("title", "Title", r.title, { req: 1 }) + `<div class="row2">${select("kind", "Type", r.kind, Object.entries(KIND))}${field("date", "Date", r.date, { type: "date", help: "Optional" })}</div>`
+  openForm(isNew ? "New reflection" : "Edit reflection", field("title", "Title", r.title, { req: 1 }) + `<div class="row2">${select("kind", "Type", r.kind, Object.entries(KIND).map(([k, v]) => [k, `${v} · ${k === "class" ? "Lectures" : "Beyond class"} list`]))}${field("date", "Date", r.date, { type: "date", help: "Optional" })}</div>`
     + field("body", "Reflection", (r.body || []).join("\n\n"), { md: 1, rows: 12, help: "The first paragraph shows in the contents list." })
     + (checks ? `<div class="f">Attached documents<div class="checks">${checks}</div></div>` : ""),
     isNew ? "Add reflection" : "Save reflection", f => {
@@ -318,12 +318,12 @@ function detectType(url, mime) {
 function editDoc(id, section) {
   const c = course(), isNew = !id, d = isNew ? { id: "", section: section || "documents", type: "link", title: "", label: "", blurb: "", url: "" } : c.documents.find(x => x.id === id);
   const linkedTo = c.reflections.find(r => (r.docIds || []).includes(d.id)), stored = !isNew && storagePath(d.url);
-  openForm(isNew ? (d.section === "media" ? "Add media" : "Add a document or link") : "Edit item",
+  openForm(isNew ? (d.section === "media" ? "Add multimedia" : "Add a document or link") : "Edit item",
     `<div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-tab="link">Paste a link</button><button type="button" role="tab" aria-selected="false" data-tab="file">Upload a file</button></div>
 <div data-pane="link">${field("url", "Link", d.url, { type: "url", ph: "https://docs.google.com/…" })}<div id="det" class="hint" hidden></div></div>
 <div data-pane="file" hidden><label class="f">File<input name="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,audio/mpeg,audio/mp4,audio/wav,video/mp4,.docx,.pptx"><small>Up to 25 MB: photos, PDFs, audio, video, Word or PowerPoint.</small></label></div>
 ${field("title", "Title", d.title, { req: 1 })}${field("label", "What it is", d.label || "", { help: "Optional, e.g. Essay, Report or Photo album. Shown instead of the file type." })}${field("blurb", "Short description", d.blurb, { help: "Optional" })}
-<div class="row2">${select("section", "Shows under", d.section, [["documents", "Documents"], ["media", "Media"]])}${select("type", "Type", d.type, Object.entries(TYPE).map(([k, v]) => [k, v[3]]))}</div>
+<div class="row2">${select("section", "Shows under", d.section, [["documents", "Documents"], ["media", "Multimedia"]])}${select("type", "Type", d.type, Object.entries(TYPE).map(([k, v]) => [k, v[3]]))}</div>
 ${select("refl", "Attach to reflection", linkedTo ? linkedTo.id : "", [["", "None"], ...R.sorted(c).map(r => [r.id, r.title])])}
 ${isNew ? "" : `<div class="f">Position in the list<span class="mv"><button type="button" data-act="up" data-id="${esc(d.id)}" aria-label="Move up">${R.icon("up")}</button><button type="button" data-act="down" data-id="${esc(d.id)}" aria-label="Move down">${R.icon("down")}</button></span><small>Moves right away and saves.</small></div>`}
 ${stored ? `<label class="checks" style="flex-direction:row"><input type="checkbox" name="purge" checked> Also delete the uploaded file when I delete this item</label>` : ""}`,

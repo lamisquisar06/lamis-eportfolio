@@ -43,7 +43,7 @@ const jsonForScript = o => JSON.stringify(o).replace(/</g, "\\u003c");
 
 function shell(S, r, path, updatedAt) {
   const ctx = { L, admin: false, view: r.view, course: r.course };
-  const desc = r.view === "detail" ? clip(R.plain(r.refl.body)) : r.view === "overall" ? clip(R.plain(r.course.overall)) : r.view === "documents" ? clip(`Documents and media for ${r.course.term} ${r.course.code}.`) : clip(R.plain(r.course?.summary || S.owner.about));
+  const desc = r.view === "detail" ? clip(R.plain(r.refl.body)) : r.view === "overall" ? clip(R.plain(r.course.overall)) : r.view === "course" ? clip(R.plain(r.course.summary) || `Reflections, documents and multimedia from ${r.course.term} ${r.course.code}.`) : clip(R.plain(S.owner.about));
   const canon = LIVE ? LIVE + path : "";
   const ogImg = HERE ? `${HERE}${BASE}assets/og-card.png` : "";
   const cfg = { supabaseUrl: ENV.SUPABASE_URL || "", publishableKey: KEY, base: BASE };
@@ -106,6 +106,10 @@ ${R.textSize("ts-dw", `<button type="button" class="dw-b tsz-b" aria-expanded="f
 `;
 }
 
+// A page that only forwards an old address to its new place. Works on any host, with or without
+// JavaScript (meta refresh), and search engines treat it as a move. Kept out of the sitemap.
+const forward = to => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Moved</title><meta name="robots" content="noindex">${LIVE ? `<link rel="canonical" href="${R.esc(LIVE + to.split("#")[0])}">` : ""}<meta http-equiv="refresh" content="0; url=${R.esc(to)}"></head><body><p>This page has moved: <a href="${R.esc(to)}">continue</a>.</p></body></html>\n`;
+
 async function put(rel, html) {
   const file = join(OUT, rel);
   await mkdir(dirname(file), { recursive: true });
@@ -148,14 +152,17 @@ const pages = [];
 // Admin page is excluded from the sitemap and marked noindex.
 const page = async (rel, r, path) => { await put(rel, shell(S, r, path, updatedAt)); if (r.view !== "404") pages.push(path); };
 
-for (const [i, c] of S.courses.entries()) {
-  if (i === 0) await page("index.html", { view: "home", course: c }, BASE);
-  else await page(`semesters/${c.id}/index.html`, { view: "home", course: c }, `${BASE}semesters/${encodeURIComponent(c.id)}/`);
-  await page(`semesters/${c.id}/overall/index.html`, { view: "overall", course: c }, `${BASE}semesters/${encodeURIComponent(c.id)}/overall/`);
-  await page(`semesters/${c.id}/documents/index.html`, { view: "documents", course: c }, `${BASE}semesters/${encodeURIComponent(c.id)}/documents/`);
+await page("index.html", { view: "home" }, BASE);
+for (const c of S.courses) {
+  const sem = `${BASE}semesters/${encodeURIComponent(c.id)}/`;
+  await page(`semesters/${c.id}/index.html`, { view: "course", course: c }, sem);
+  await page(`semesters/${c.id}/overall/index.html`, { view: "overall", course: c }, sem + "overall/");
   for (const r of c.reflections) await page(`reflections/${r.id}/index.html`, { view: "detail", course: c, refl: r }, `${BASE}reflections/${encodeURIComponent(r.id)}/`);
+  // Old address: the documents page is now part of the semester page
+  await put(`semesters/${c.id}/documents/index.html`, forward(sem + "#h-documents"));
 }
-await page("semesters/index.html", { view: "semesters" }, `${BASE}semesters/`);
+// Old address: the list of semesters is now on the home page
+await put("semesters/index.html", forward(BASE + "#h-sems"));
 await page("404.html", { view: "404" }, `${BASE}404.html`);
 await put("admin/index.html", shell(S, { view: "admin" }, `${BASE}admin/`, updatedAt));
 
