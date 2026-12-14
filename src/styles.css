@@ -16,11 +16,12 @@
   --info:#e8f0fe;--note:#fef3e2;--field:#dccbc4;--on-m:#fff;--dashed:#d9aa96;--shadow:rgba(44,24,18,.16);--scrim:rgba(29,26,28,.45);
   --serif:"Young Serif",Georgia,serif;--sans:Figtree,system-ui,sans-serif;
   --r:14px;--r-sm:10px;--indent:0px;
+  --barh:71px;   /* compact bar: 44px name + 2 x 12px padding + 3px rule; anchors and focus stop below it */
   --sky:clamp(96px,6vw + 40px,120px);   /* skyline height: ~96px on phones, ~117px at 1280 */
 }
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html{scroll-padding-top:24px;background:var(--board);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html{scroll-padding-top:calc(var(--barh) + 16px);background:var(--board);-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--board);color:var(--ink);font:17px/1.6 var(--sans);overflow-x:clip;caret-color:var(--m);scrollbar-color:var(--rule2) transparent}
 ::selection{background:var(--m);color:var(--on-m)}
 h1,h2,h3,h4{font-family:var(--serif);font-weight:400;line-height:1.15;margin:0;text-wrap:balance;color:var(--ink)}
@@ -57,6 +58,22 @@ button{font:inherit;cursor:pointer}
 .brand small{font-family:var(--sans);font-size:13px;color:var(--head)}
 .bar .btn{min-height:44px;padding:0 15px;font-size:14px}
 @media(max-width:600px){.compact .bar .acts{display:none}}
+/* The compact bar stays within reach. Inner pages: the bar itself sticks to the top.
+   Home page: a copy (.pin, which takes no space) slides down once the sunset banner has scrolled
+   under it, so the page opens with the full hero and the bar takes over where the hero ends.
+   On phones the bar tucks away while you scroll down to read and comes back the moment you
+   scroll up (app.js), so it never eats reading space. Only transform/opacity move. */
+.banner.compact{position:sticky;top:0;z-index:22}
+.pin{position:sticky;top:0;z-index:22;height:0}
+.pin>.banner.compact{position:absolute;inset:0 0 auto 0;box-shadow:0 8px 20px -10px rgba(79,11,31,.35);
+  transform:translateY(-100%);opacity:0;visibility:hidden;
+  transition:transform .2s cubic-bezier(.3,0,1,1),opacity .2s linear,visibility 0s linear .2s}
+.pin.on>.banner.compact{transform:none;opacity:1;visibility:visible;
+  transition:transform .35s cubic-bezier(.2,0,0,1),opacity .2s linear,visibility 0s}
+@media(max-width:600px){
+  #banner.compact{transition:transform .35s cubic-bezier(.2,0,0,1)}
+  #banner.compact.tuck{transform:translateY(calc(-100% - 2px));transition-duration:.2s;transition-timing-function:cubic-bezier(.3,0,1,1)}
+}
 .foot{border-top:1px solid var(--rule);color:var(--mute2);font-size:14px}
 .foot .wrap{display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;padding-top:20px;padding-bottom:24px}
 
@@ -329,6 +346,7 @@ a:is(:hover,:focus-visible)>[data-i=left]{transform:translateX(-3px)}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   .banner:not(.compact) .sky .city path{animation:none}
+  .pin>.banner.compact,.pin.on>.banner.compact{transform:none}   /* the bar fades in place instead of sliding */
   .banner:not(.compact) .sky .sun{animation:glow .6s ease-out both}   /* no movement; a gentle brighten stays */
   .picker[open] .menu,.entry.fx{animation-name:fade;animation-delay:0s}
   @keyframes fade{from{opacity:0}to{opacity:1}}
@@ -342,7 +360,8 @@ a:is(:hover,:focus-visible)>[data-i=left]{transform:translateX(-3px)}
 @media print{
   html,body{background:var(--card)}
   .frame{border:0;box-shadow:none;margin:0;max-width:none}
-  .sky,.acts,.picker,.filters,.jump,.pn,.side,.pocket,#abar,.skip,.eb,.add,.crumbs .back{display:none!important}
+  .banner.compact{position:static}
+  .sky,.pin,.acts,.picker,.filters,.jump,.pn,.side,.pocket,#abar,.skip,.eb,.add,.crumbs .back{display:none!important}
   .banner{background:none;border:0}.hero{padding:0 0 12px}
   .page,.read{display:block;padding:0}
   .prose{max-width:none;font-size:12pt}

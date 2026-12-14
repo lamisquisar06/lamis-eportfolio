@@ -133,11 +133,18 @@ function skyline() {
   return `<svg class="sky" viewBox="0 0 1440 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><circle cx="896" cy="96" r="54" class="sun"/><g class="city">${city}</g><path d="M0 92H1440V120H0z" class="ground"/></svg>`;
 }
 const SKY = skyline();
-export function banner(S, ctx) {
+const actsOf = (S, ctx) => {
   const o = S.owner, cv = safeUrl(o.cvUrl), li = safeUrl(o.linkedin);
-  const acts = `${cv ? ext(cv, `View CV ${icon("ext")}`, "btn") : ""}${li ? ext(li, `LinkedIn ${icon("ext")}`, "btn light") : ""}${edBtn(ctx, "profile", "", "Edit profile")}`;
-  if (ctx.view !== "home") return `<div class="wrap bar"><a class="brand" href="${ctx.L.base}">${esc(o.name)}<small>Honors E-Portfolio · Qatar University</small></a><div class="acts">${acts}</div></div>`;
-  return `${SKY}<div class="wrap hero"><div><h1>${esc(o.name)}</h1><p class="head">${esc(o.headline)}<span>Honors Program E-Portfolio · Qatar University</span></p></div><div class="acts">${acts}</div></div>`;
+  return `${cv ? ext(cv, `View CV ${icon("ext")}`, "btn") : ""}${li ? ext(li, `LinkedIn ${icon("ext")}`, "btn light") : ""}${edBtn(ctx, "profile", "", "Edit profile")}`;
+};
+// The compact bar: the whole header on inner pages, and the copy that slides in on the home page
+export function bar(S, ctx) {
+  return `<div class="wrap bar"><a class="brand" href="${ctx.L.base}">${esc(S.owner.name)}<small>Honors E-Portfolio · Qatar University</small></a><div class="acts">${actsOf(S, ctx)}</div></div>`;
+}
+export function banner(S, ctx) {
+  if (ctx.view !== "home") return bar(S, ctx);
+  const o = S.owner;
+  return `${SKY}<div class="wrap hero"><div><h1>${esc(o.name)}</h1><p class="head">${esc(o.headline)}<span>Honors Program E-Portfolio · Qatar University</span></p></div><div class="acts">${actsOf(S, ctx)}</div></div>`;
 }
 
 /* ---------- semester picker: a dropdown of links (works without JavaScript) ---------- */

@@ -137,6 +137,7 @@ function render() {
   document.body.classList.toggle("admin", ctx.admin);
   $("#banner").className = "banner" + (r.view === "home" ? "" : " compact");
   $("#banner").innerHTML = R.banner(S, ctx);
+  if ($("#pin")) $("#pin").firstElementChild.innerHTML = R.bar(S, ctx);
   $("#app").innerHTML = R.renderMain(S, r, ctx);
   document.title = R.pageTitle(S, r);
   adminBar(); applyFilter();
