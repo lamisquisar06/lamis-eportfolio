@@ -86,8 +86,8 @@ if (dlg && typeof dlg.showModal === "function") {
     if (u.hostname === "drive.google.com") {
       let m = u.pathname.match(/^\/file\/d\/([\w-]+)/);
       if (m && ok(m[1])) return `https://drive.google.com/file/d/${m[1]}/preview`;
-      m = u.pathname.match(/^\/drive\/(?:u\/\d+\/)?folders\/([\w-]+)/);
-      if (m && ok(m[1])) return `https://drive.google.com/embeddedfolderview?id=${m[1]}#grid`;
+      // Folders are not framed: for visitors signed in to Google the folder view goes through
+      // Google's sign-in pages, which cannot show in a frame. They get the Drive button instead.
     }
     if (u.hostname === "docs.google.com") {
       const m = u.pathname.match(/^\/(document|spreadsheets|presentation)\/d\/([\w-]+)/);
@@ -121,7 +121,8 @@ if (dlg && typeof dlg.showModal === "function") {
   }
   function fallback(v) {
     const d = document.createElement("div"); d.className = "dw-none";
-    const p = document.createElement("p"); p.textContent = "This one opens in Google Drive.";
+    const folder = /^https:\/\/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\//.test(v.href);
+    const p = document.createElement("p"); p.textContent = folder ? "This folder opens in Google Drive, where you can see every file in it." : "This one opens in Google Drive.";
     d.append(p, driveBtn(v.href)); return d;
   }
   function showFile(a) {
