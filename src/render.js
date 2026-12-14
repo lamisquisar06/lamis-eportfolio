@@ -218,7 +218,7 @@ ${hasOverall ? `<p class="ovl"><a class="more" href="${L.overall(c.id)}">${icon(
 </section>
 <section class="contents" aria-labelledby="h-refl">
 <div class="titlerow"><h2 id="h-refl">Reflections <span class="n">${all.length}</span></h2>${edBtn(ctx, "newrefl", "", "+ New reflection")}</div>
-${all.length > 1 ? `<div class="filters" hidden><div class="frow">
+${all.length > 1 ? `<div class="filters" hidden><div class="fbar">
 <div class="seg" role="group" aria-label="Kind of reflection"><span class="thumb" aria-hidden="true"></span>${seg("all", "All")}${seg("class", "In class")}${seg("beyond", 'Beyond<span class="sm-sr"> class</span>')}</div>
 ${n.docs && n.docs < all.length ? `<button type="button" class="tog" data-docs aria-pressed="false">${icon("clip", "i c-off")}${icon("tick", "i c-on")}<span>Attached work</span><span class="n">${n.docs}</span></button>` : ""}
 </div>

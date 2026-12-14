@@ -171,7 +171,7 @@ button{font:inherit;cursor:pointer}
 
 /* Filters: a segmented control for the kind (one of three), and a separate on/off for attached work,
    so the two combine ("In class, with attached work"). Both keep 44px+ tap targets. */
-.frow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-top:14px}
+.fbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-top:14px}
 .seg{position:relative;display:inline-grid;grid-auto-flow:column;padding:3px;border-radius:999px;background:var(--soft);border:1px solid var(--rule2)}
 .seg button{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:none;color:var(--ink2);font-size:15px;font-weight:600;white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--m);color:var(--on-m)}
