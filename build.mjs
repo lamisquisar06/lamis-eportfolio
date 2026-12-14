@@ -4,6 +4,7 @@
 // With no Supabase env it builds from content.seed.json (handy for local previews).
 // If Supabase is set but can't be reached, the build FAILS on purpose, so the last good version stays live.
 import { readFile, writeFile, mkdir, rm, copyFile, readdir } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import * as R from "./src/render.js";
 
@@ -21,6 +22,11 @@ const PREVIEW =
   ENV.VERCEL_ENV && ENV.VERCEL_ENV !== "production" ? https(ENV.VERCEL_BRANCH_URL || ENV.VERCEL_URL) : "";
 const HERE = (PREVIEW || LIVE).replace(/\/$/, "");
 const OUT = "dist";
+// Asset version: a short hash of the site's own scripts and styles. It goes on every asset address
+// (styles.css?v=…), so after a change visitors never mix a new page with an old cached script.
+const CODE = ["styles.css", "routes.js", "render.js", "app.js", "viewer.js", "share.js", "textsize.js", "ts.js", "admin.js"];
+const VER = createHash("sha256").update((await Promise.all(CODE.map(f => readFile(join("src", f))))).join("\0")).digest("hex").slice(0, 10);
+const v = f => `${f}?v=${VER}`;
 const L = R.links(BASE);
 const KEY = ENV.SUPABASE_PUBLISHABLE_KEY || ENV.SUPABASE_ANON_KEY || "";
 
@@ -71,14 +77,14 @@ ${r.view === "404" || r.view === "admin" ? '<meta name="robots" content="noindex
 <meta name="theme-color" content="#f9cdb0">
 <link rel="preload" href="${BASE}assets/fonts/figtree-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="${BASE}assets/fonts/young-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<script src="${BASE}assets/ts.js"></script>
-<link rel="stylesheet" href="${BASE}assets/styles.css">
+<script src="${BASE}assets/${v("ts.js")}"></script>
+<link rel="stylesheet" href="${BASE}assets/${v("styles.css")}">
 <script id="site-config" type="application/json">${jsonForScript(cfg)}</script>
-<link rel="modulepreload" href="${BASE}assets/routes.js">
-<link rel="modulepreload" href="${BASE}assets/viewer.js">
-<link rel="modulepreload" href="${BASE}assets/share.js">
-<link rel="modulepreload" href="${BASE}assets/textsize.js">
-<script type="module" src="${BASE}assets/app.js"></script>
+<link rel="modulepreload" href="${BASE}assets/${v("routes.js")}">
+<link rel="modulepreload" href="${BASE}assets/${v("viewer.js")}">
+<link rel="modulepreload" href="${BASE}assets/${v("share.js")}">
+<link rel="modulepreload" href="${BASE}assets/${v("textsize.js")}">
+<script type="module" src="${BASE}assets/${v("app.js")}"></script>
 </head>
 <body>
 <a class="skip" href="#app">Skip to content</a>
@@ -194,7 +200,11 @@ await page("404.html", { view: "404" }, `${BASE}404.html`);
 await put("admin/index.html", shell(S, { view: "admin" }, `${BASE}admin/`, updatedAt));
 
 await mkdir(join(OUT, "assets"), { recursive: true });
-for (const f of ["styles.css", "routes.js", "render.js", "app.js", "viewer.js", "share.js", "textsize.js", "ts.js", "admin.js"]) await copyFile(join("src", f), join(OUT, "assets", f));
+// Scripts import each other by address too, so those addresses carry the same version
+for (const f of CODE) {
+  const src = await readFile(join("src", f), "utf8");
+  await writeFile(join(OUT, "assets", f), f.endsWith(".js") ? src.replace(/(["'])\.\/([\w-]+\.js)\1/g, (m, q, name) => `${q}./${v(name)}${q}`) : src);
+}
 await copyFile(join("src", "og-card.png"), join(OUT, "assets", "og-card.png"));
 for (const dir of ["vendor", "fonts"]) {
   await mkdir(join(OUT, "assets", dir), { recursive: true });
