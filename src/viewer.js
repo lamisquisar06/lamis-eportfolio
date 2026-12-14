@@ -10,6 +10,7 @@
 // A paper opened from inside a reflection stacks on top; Back returns to the reflection.
 // Share (share.js) sends what is on top: a reflection's own address, or a file's Google Drive link.
 import { share } from "./share.js";
+import { closeOpen } from "./textsize.js";
 
 const dlg = document.getElementById("viewer");
 if (dlg && typeof dlg.showModal === "function") {
@@ -208,7 +209,7 @@ if (dlg && typeof dlg.showModal === "function") {
   });
   back.addEventListener("click", stepBack);
   wide.addEventListener("click", () => setWide(!dlg.classList.contains("wide")));
-  dlg.addEventListener("cancel", e => { e.preventDefault(); stepBack(); });  // Escape steps out one level
+  dlg.addEventListener("cancel", e => { e.preventDefault(); if (!closeOpen()) stepBack(); });  // Escape closes the text-size choice, else steps out one level
   dlg.addEventListener("click", e => { if (e.target === dlg) close(); });    // click on the blurred page
 
   /* ---------- wiring links ---------- */
