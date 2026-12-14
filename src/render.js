@@ -336,7 +336,7 @@ ${head("Overall course reflection", courseLine(c), ctx, ["course", c.id])}${shar
 
 export function gallery(S, c, d, ctx) {
   const pics = hasPics(d) ? d.images : [], u = safeUrl(d.url), n = pics.length;
-  const grid = n ? `<ul class="gal">${pics.map((p, i) => `<li>${view(`<a href="${esc(fileOf(p.id))}" target="_blank" rel="noopener"><img src="${esc(photo(p.id, 480))}" alt="Photo ${i + 1} of ${n}" loading="${i < 8 ? "eager" : "lazy"}" decoding="async" width="240" height="240">${NEWTAB}</a>`, fileOf(p.id), `${d.title} · photo ${i + 1} of ${n}`, "Photo")}</li>`).join("")}</ul>` : `<p class="empty">The photos couldn't be listed here.</p>`;
+  const grid = n ? `<ul class="gal">${pics.map((p, i) => `<li>${view(`<a data-img="${esc(photo(p.id, 1600))}" href="${esc(fileOf(p.id))}" target="_blank" rel="noopener"><img src="${esc(photo(p.id, 480))}" alt="Photo ${i + 1} of ${n}" loading="${i < 8 ? "eager" : "lazy"}" decoding="async" width="240" height="240">${NEWTAB}</a>`, fileOf(p.id), `${d.title} · photo ${i + 1} of ${n}`, "Photo")}</li>`).join("")}</ul>` : `<p class="empty">The photos couldn't be listed here.</p>`;
   return `<div class="read wide">${crumbs(S, c, ctx, d.title, "#h-media")}<div class="doc-body">${head(esc(d.title), [n ? `${n} photo${n === 1 ? "" : "s"}` : "", `${esc(c.term)} · ${esc(c.code)}`].filter(Boolean).join(" · "), ctx, ["doc", d.id])}
 ${d.blurb ? `<p class="lead">${esc(d.blurb)}</p>` : ""}${grid}
 ${u ? `<p class="drive">${ext(u, `${icon("folder")}<span>Open the folder in Google Drive</span>`)}</p>` : ""}

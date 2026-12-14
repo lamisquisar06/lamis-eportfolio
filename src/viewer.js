@@ -1,4 +1,4 @@
-// The drawer: a quick look at a reflection, a paper, a media item or the CV without leaving the list.
+// The drawer: a quick look at a reflection, a paper, a media item, a photo or the CV without leaving the list.
 // Plain left clicks open it; Ctrl/Cmd/Shift/middle click and no-JS visitors keep ordinary links.
 // Built on <dialog>.showModal(), so focus moves in and comes back, Escape closes, and the page
 // behind is inert. Every view is a history entry, so Back (and Android's back gesture) steps out.
@@ -126,11 +126,52 @@ if (dlg && typeof dlg.showModal === "function") {
     d.append(p, driveBtn(v.href)); return d;
   }
   function showFile(a) {
+    if (a.dataset.img) return showPhoto(a, false);
     const v = { type: "file", title: a.dataset.title || a.textContent.trim(), kind: a.dataset.kind || "", href: a.href };
     const src = previewOf(a.href);
     v.node = src ? frame(src, v) : fallback(v);
     push(v, a);
   }
+
+  /* ---------- photos on a gallery page ---------- */
+  // The photo itself, as large as the drawer allows, with Previous / Next through the gallery
+  // (buttons and the arrow keys). Swapping happens in place, so Back still returns to the grid.
+  // If the image can't load, Google's own viewer takes over.
+  const photos = () => [...document.querySelectorAll("main a[data-view][data-img]")];
+  const ARROW = d => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  function showPhoto(a, inPlace, from) {
+    const list = photos(), i = list.indexOf(a);
+    const v = { type: "file", photo: true, title: a.dataset.title || "Photo", kind: a.dataset.kind || "Photo", href: a.href };
+    const wrap = document.createElement("div"); wrap.className = "dw-ph";
+    const img = new Image();
+    img.alt = a.querySelector("img")?.alt || v.title; img.decoding = "async";
+    img.addEventListener("load", () => wrap.classList.add("ready"), { once: true });
+    img.addEventListener("error", () => { const src = previewOf(v.href); wrap.replaceChildren(src ? frame(src, v) : fallback(v)); }, { once: true });
+    img.src = a.dataset.img;
+    wrap.append(img, waiting("Loading the photo…"));
+    const btn = (dir, to) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = `dw-pv ${dir}`;
+      b.innerHTML = `<span class="sr">${dir === "prev" ? "Previous" : "Next"} photo</span>` + ARROW(dir === "prev" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7");
+      b.addEventListener("click", () => showPhoto(to, true, dir));
+      wrap.append(b);
+    };
+    if (i > 0) btn("prev", list[i - 1]);
+    if (i >= 0 && i < list.length - 1) btn("next", list[i + 1]);
+    [list[i - 1], list[i + 1]].forEach(n => { if (n) new Image().src = n.dataset.img; });   // the neighbours load ahead
+    v.node = wrap;
+    if (!inPlace) return push(v, a);
+    opener = a;                         // closing returns focus to the photo now shown
+    swap(v, false);
+    $("vw-live").textContent = v.title;
+    // keep the keyboard where it was; at either end it moves to the remaining button
+    (wrap.querySelector(`.dw-pv.${from}`) || wrap.querySelector(".dw-pv") || $("vw-c")).focus();
+  }
+  dlg.addEventListener("keydown", e => {
+    const v = views[views.length - 1];
+    if (!v?.photo || e.altKey || e.ctrlKey || e.metaKey || !/^Arrow(Left|Right)$/.test(e.key)) return;
+    const b = v.node.querySelector(`.dw-pv.${e.key === "ArrowLeft" ? "prev" : "next"}`);
+    if (b) { e.preventDefault(); b.click(); }
+  });
 
   /* ---------- reflections ---------- */
   const cache = new Map();

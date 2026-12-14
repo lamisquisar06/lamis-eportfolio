@@ -386,6 +386,17 @@ dialog.drawer::backdrop{background:rgba(44,24,18,.26);-webkit-backdrop-filter:bl
 .dw-wait::before{content:"";width:44px;height:56px;border-radius:6px;background:var(--card);border:1px solid var(--rule2);animation:dw-breathe 1.6s ease-in-out infinite}
 .dw-f.ready .dw-wait{opacity:0;visibility:hidden;pointer-events:none}
 @keyframes dw-breathe{50%{opacity:.45;transform:translateY(-2px)}}
+/* a photo from a gallery: the picture itself, centred on a dark ground, with Previous / Next */
+.dw-ph{position:absolute;inset:0;background:#1b1a19}
+.dw-ph img{position:absolute;inset:0;margin:auto;max-width:calc(100% - 32px);max-height:calc(100% - 32px);border-radius:4px;opacity:0;transition:opacity .25s ease-out}
+.dw-ph.ready img{opacity:1}
+.dw-ph .dw-wait{background:#1b1a19;color:#d9d2cc}
+.dw-ph.ready .dw-wait{opacity:0;visibility:hidden;pointer-events:none}
+.dw-pv{position:absolute;top:50%;width:48px;height:48px;margin-top:-24px;display:grid;place-items:center;border:0;border-radius:999px;
+  background:rgba(255,255,255,.92);color:var(--m);box-shadow:0 4px 16px rgba(0,0,0,.28);cursor:pointer;transition:background .15s,transform .15s}
+.dw-pv.prev{left:14px}.dw-pv.next{right:14px}
+.dw-pv:hover{background:#fff;transform:scale(1.06)}
+.dw-pv:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:999px}
 /* reading a reflection in the drawer: the page's own article, at a comfortable measure */
 .dw-read{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;padding:30px clamp(20px,5vw,52px) 44px;background:var(--paper);outline:0}
 .dw-read>.doc-body{max-width:68ch;margin:0 auto}
@@ -529,7 +540,8 @@ a:is(:hover,:focus-visible)>[data-i=left]{transform:translateX(-3px)}
   @keyframes fade{from{opacity:0}to{opacity:1}}
   .picker .cv,.seg button,.seg .thumb,.btn .i,.sem .go,.gal img,.file .go,.attached .go,.more [data-i=right],.closing [data-i=right],.pn .i,.links .i,.menu .all .i,.crumbs .back{transition:none}
   a:is(:hover,:focus-visible)>[data-i],a:is(:hover,:focus-visible) .go{transform:none}
-  .seg button:active{transform:none}
+  .seg button:active,.dw-pv:hover{transform:none}
+  .dw-pv{transition:none}
   @view-transition{navigation:none}
 }
 
