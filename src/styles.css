@@ -318,6 +318,11 @@ dialog.drawer::backdrop{background:rgba(44,24,18,.26);-webkit-backdrop-filter:bl
 .dw-tt h2:focus{outline:0}
 .dw-bk{margin-left:-6px;flex:none}
 .drawer.reading .dw-x{display:none}
+/* Share: one action (share.js); after a copy it reads "Link copied" with a tick for a moment */
+.btn.done{color:var(--m2)}
+.btn.done .i{transition:none}
+.pshare{margin-top:14px}
+.pshare .btn{min-height:44px;padding:0 16px;font-size:14.5px}
 /* how far through the reflection you are: the header's maroon rule fills as you read */
 @supports (animation-timeline:scroll()) and (timeline-scope:none){
   .dw{timeline-scope:--dwread}
@@ -433,7 +438,7 @@ a:is(:hover,:focus-visible)>[data-i=left]{transform:translateX(-3px)}
   html,body{background:var(--card)}
   .frame{border:0;box-shadow:none;margin:0;max-width:none}
   .banner.compact{position:static}
-  .sky,.pin,.acts,.picker,.filters,.jump,.pn,.side,.pocket,#abar,.skip,.eb,.add,.crumbs .back{display:none!important}
+  .sky,.pin,.acts,.pshare,.picker,.filters,.jump,.pn,.side,.pocket,#abar,.skip,.eb,.add,.crumbs .back{display:none!important}
   .banner{background:none;border:0}.hero{padding:0 0 12px}
   .page,.read{display:block;padding:0}
   .prose{max-width:none;font-size:12pt}
