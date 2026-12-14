@@ -10,6 +10,7 @@ const L = links(CFG.base || "/");
 const LABEL = { all: "", class: " in class", beyond: " beyond class" };
 // Two filters that combine: the kind (one of All / In class / Beyond class) and "has attached work".
 let kind = "all", docs = false;
+const setN = (el, k) => { const n = el.querySelector(".n"); if (n && n.textContent !== String(k)) n.textContent = k; };
 
 // The maroon highlight slides to the chosen kind. Without this (or before it runs) the chosen
 // button paints its own background, so the control never looks unselected.
@@ -42,14 +43,28 @@ export function applyFilter() {
   const end = document.querySelector(".closing"); if (end) end.hidden = !all;
   // hide month headings with nothing left under them
   for (const g of document.querySelectorAll("[data-group]")) g.hidden = !g.querySelector(".entry:not([hidden])");
-  for (const c of document.querySelectorAll(".seg [data-f]")) c.setAttribute("aria-pressed", String(c.dataset.f === kind));
-  for (const t of document.querySelectorAll(".tog[data-docs]")) t.setAttribute("aria-pressed", String(docs));
+  // Counts follow the other filter (the usual faceted-search rule): the Attached work count is for the
+  // chosen kind, and while Attached work is on, each kind counts only reflections with attached work.
+  // A choice that would leave an empty list is shown at 0 and greyed out (still focusable, does nothing).
+  const tally = (k, d) => items.filter(li => (k === "all" || li.dataset.kind === k) && (!d || li.dataset.docs === "1")).length;
+  const docsHere = tally(kind, true);
+  for (const c of document.querySelectorAll(".seg [data-f]")) {
+    const on = c.dataset.f === kind, k = tally(c.dataset.f, docs);
+    c.setAttribute("aria-pressed", String(on));
+    setN(c, k); c.setAttribute("aria-disabled", String(!on && k === 0));
+  }
+  for (const t of document.querySelectorAll(".tog[data-docs]")) {
+    t.setAttribute("aria-pressed", String(docs));
+    setN(t, docsHere); t.setAttribute("aria-disabled", String(!docs && docsHere === 0));
+  }
   for (const s of document.querySelectorAll(".seg")) { slide(s); if (sized && !s._seen) { sized.observe(s); s._seen = true; } }
   // The line under the filters shows only while a filter is on; with everything showing it repeats
   // the heading's total, so it stays for screen readers only (it still announces the reset).
   const count = document.getElementById("count");
   if (count) {
     count.textContent = all ? `Showing all ${items.length} reflections` : `Showing ${shown} of ${items.length}${LABEL[kind]}${docs ? (kind === "all" ? " with attached work" : ", with attached work") : ""}`;
+    // the new Attached work count is read out with the result (a polite status), not just shown
+    if (!docs && kind !== "all") { const x = document.createElement("span"); x.className = "sr"; x.textContent = `. ${docsHere} with attached work`; count.append(x); }
     count.classList.toggle("sr", all);
     count.parentElement.classList.toggle("quiet", all);
     const reset = count.parentElement.querySelector("[data-reset]"); if (reset) reset.hidden = all;
@@ -58,6 +73,7 @@ export function applyFilter() {
 applyFilter();
 document.addEventListener("click", e => {
   const f = e.target.closest(".seg [data-f]"), t = e.target.closest(".tog[data-docs]"), r = e.target.closest("[data-reset]");
+  if ((f || t)?.getAttribute("aria-disabled") === "true") return; // would show an empty list
   if (f) kind = f.dataset.f;
   else if (t) docs = !docs;
   else if (r) { kind = "all"; docs = false; }

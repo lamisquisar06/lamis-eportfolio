@@ -188,7 +188,8 @@ button{font:inherit;cursor:pointer}
 .tog[aria-pressed=true] .c-on{display:block}
 .tog[aria-pressed=true]{border-color:var(--m);background:#f5e4e6;color:var(--m2)}
 .tog[aria-pressed=true] .n{color:var(--m2)}
-@media(hover:hover){.seg button:not([aria-pressed=true]):hover{color:var(--m)}.tog:not([aria-pressed=true]):hover{background:var(--hover);border-color:var(--dashed)}}
+.seg button[aria-disabled=true],.tog[aria-disabled=true]{color:var(--mute2);opacity:.55;cursor:default}
+@media(hover:hover){.seg button:not([aria-pressed=true],[aria-disabled=true]):hover{color:var(--m)}.tog:not([aria-pressed=true],[aria-disabled=true]):hover{background:var(--hover);border-color:var(--dashed)}}
 @media(max-width:520px){.seg{display:grid;width:100%;grid-auto-columns:minmax(0,1fr)}.seg button{padding:0 8px}.seg .n,.tog .n{margin-left:6px}.sm-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 .count{margin-top:10px;font-size:14px;color:var(--mute2)}
 .count.quiet{margin:0}
@@ -418,7 +419,7 @@ dialog.drawer.leaving::backdrop{animation:bd-out .22s linear forwards}
 .seg button{transition:color .2s}
 .seg.ready .thumb{transition:transform .28s cubic-bezier(.2,.8,.2,1),width .28s cubic-bezier(.2,.8,.2,1)}
 .tog{transition:background-color .15s,color .15s,border-color .15s,transform .12s}
-.seg button:active,.tog:active{transform:scale(.97)}
+.seg button:not([aria-disabled=true]):active,.tog:not([aria-disabled=true]):active{transform:scale(.97)}
 /* arrows lean toward where the link goes */
 .btn .i,.file .go,.attached .go,.more [data-i=right],.closing [data-i=right],.pn .i,.links .i,.menu .all .i,.crumbs .back{transition:transform .18s cubic-bezier(.16,1,.3,1)}
 a:is(:hover,:focus-visible)>[data-i=ext],a:is(:hover,:focus-visible) .go{transform:translate(2px,-2px)}
