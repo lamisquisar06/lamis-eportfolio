@@ -128,8 +128,8 @@ function skyline() {
   ];
   // Rise order: a ripple outward from the centre of the frame (x=720). The slice crop keeps the
   // centre on every screen width, so phones see the first buildings move at once, with no dead
-  // pause while off-screen ones animate. ~0.6ms per unit keeps the whole wave under half a second.
-  const city = B.map(([cx, d]) => `<path d="${d}" style="--d:${Math.round(Math.abs(cx - 720) * 0.6)}ms"/>`).join("");
+  // pause while off-screen ones animate. 0.9ms per unit spreads the wave over about half a second.
+  const city = B.map(([cx, d]) => `<path d="${d}" style="--d:${Math.round(Math.abs(cx - 720) * 0.9)}ms"/>`).join("");
   return `<svg class="sky" viewBox="0 0 1440 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><circle cx="896" cy="96" r="54" class="sun"/><g class="city">${city}</g><path d="M0 92H1440V120H0z" class="ground"/></svg>`;
 }
 const SKY = skyline();

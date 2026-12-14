@@ -293,16 +293,20 @@ body.admin .toc .row{padding-right:84px}
    Feedback: arrows lean the way their link goes; a reading line tracks progress on long pages.
    Everything is visible by default; only transform/opacity animate (cheap, no layout work). */
 /* Skyline: each building rises out from behind the ground line, rippling outward from the
-   centre (--d is set per building in render.js, 0 to ~370ms). Only transform moves; the ground
-   band stays still, so the eye reads buildings growing, not a block sliding. A short lead-in
-   (120ms) lets the first paint and fonts settle so the opening frames aren't dropped, and a
-   gentle ease-out (no overshoot) keeps the arrival calm. Whole moment: about 1.2s. */
+   centre (--d is set per building in render.js, 0 to ~550ms). Only transform moves; the ground
+   band stays still, so the eye reads buildings growing, not a block sliding.
+   Timing follows Material Design's motion guidance: entering elements use a deceleration
+   (ease-out) curve, and large, expressive moves take the "extra long" range (700 to 1000ms);
+   each building gets 900ms. The curve is ease-out cubic, which spreads the motion more evenly
+   than a sharper curve, so nothing snaps up and then creeps. A 150ms lead-in lets the first paint
+   and fonts settle so opening frames aren't dropped. The skyline is done by about 1.6s and the
+   sun by 2.1s; text is never held back, since only the decoration moves. */
 .sky .city path{transform-box:fill-box;transform-origin:50% 100%}
 @keyframes rise{from{transform:translateY(100%)}to{transform:none}}
 @keyframes sunrise{from{transform:translateY(34px)}to{transform:none}}
 @keyframes glow{from{opacity:.55}to{opacity:1}}
-.banner:not(.compact) .sky .city path{animation:rise .72s cubic-bezier(.25,1,.5,1) calc(120ms + var(--d,0ms)) both}
-.banner:not(.compact) .sky .sun{transform-box:fill-box;transform-origin:center;animation:sunrise 1.2s cubic-bezier(.25,1,.5,1) .5s both,glow 1.2s ease-out .5s both}
+.banner:not(.compact) .sky .city path{animation:rise .9s cubic-bezier(.33,1,.68,1) calc(150ms + var(--d,0ms)) both}
+.banner:not(.compact) .sky .sun{transform-box:fill-box;transform-origin:center;animation:sunrise 1.4s cubic-bezier(.33,1,.68,1) .7s both,glow 1.4s ease-out .7s both}
 @keyframes drop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .picker[open] .menu{animation:drop .18s cubic-bezier(.16,1,.3,1)}
 @keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
