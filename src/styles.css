@@ -101,7 +101,7 @@ button{font:inherit;cursor:pointer}
 .titlerow h2 .n,.pocket h2 .n{font-family:var(--sans);font-size:14px;font-weight:600;color:var(--mute2);margin-left:6px}
 
 .ph{font-size:21px;margin:36px 0 0}
-.panel:first-of-type .ph{margin-top:14px}
+.panel:first-of-type .ph{margin-top:22px}
 .ph .n{font-family:var(--sans);font-size:14px;font-weight:600;color:var(--mute2);margin-left:6px}
 .panel:focus-visible{outline-offset:6px}
 
