@@ -28,6 +28,8 @@ const P = {
   up: '<path d="M12 19V5"/><path d="m6 11 6-6 6 6"/>',
   down: '<path d="M12 5v14"/><path d="m6 13 6 6 6-6"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  expand: '<path d="M15 4h5v5"/><path d="M9 20H4v-5"/><path d="m20 4-6 6"/><path d="m4 20 6-6"/>',
+  shrink: '<path d="M14 10V5"/><path d="M14 10h5"/><path d="m20 4-6 6"/><path d="M10 14v5"/><path d="M10 14H5"/><path d="m4 20 6-6"/>',
   doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
   slides: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   sheet: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/>',
@@ -49,6 +51,8 @@ const P = {
 };
 export const icon = (n, cls = "i") => `<svg class="${cls}" data-i="${n}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${P[n] || P.link}</svg>`;
 const NEWTAB = '<span class="sr"> (opens in a new tab)</span>';
+// Marks a link that opens in the drawer (a quick look) when JavaScript runs; it stays a plain new-tab link otherwise.
+const view = (a, title, kind) => a.replace("<a ", `<a data-view data-title="${esc(title)}" data-kind="${esc(kind)}" `);
 const ext = (u, inner, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${esc(u)}" target="_blank" rel="noopener">${inner}${NEWTAB}</a>`;
 const edBtn = (ctx, act, id, label = "Edit") => ctx.admin ? `<button type="button" class="eb" data-act="${act}" data-id="${esc(id || "")}">${label}</button>` : "";
 const docsOf = (c, r) => (r.docIds || []).map(id => c.documents.find(d => d.id === id)).filter(Boolean);
@@ -135,7 +139,7 @@ function skyline() {
 const SKY = skyline();
 const actsOf = (S, ctx) => {
   const o = S.owner, cv = safeUrl(o.cvUrl), li = safeUrl(o.linkedin);
-  return `${cv ? ext(cv, `View CV ${icon("ext")}`, "btn") : ""}${li ? ext(li, `LinkedIn ${icon("ext")}`, "btn light") : ""}${edBtn(ctx, "profile", "", "Edit profile")}`;
+  return `${cv ? view(ext(cv, `View CV ${icon("ext")}`, "btn"), "CV", "Document") : ""}${li ? ext(li, `LinkedIn ${icon("ext")}`, "btn light") : ""}${edBtn(ctx, "profile", "", "Edit profile")}`;
 };
 // The compact bar: the whole header on inner pages, and the copy that slides in on the home page
 export function bar(S, ctx) {

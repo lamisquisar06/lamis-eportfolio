@@ -55,6 +55,7 @@ ${r.view === "404" || r.view === "admin" ? '<meta name="robots" content="noindex
 <link rel="stylesheet" href="${BASE}assets/styles.css">
 <script id="site-config" type="application/json">${jsonForScript(cfg)}</script>
 <link rel="modulepreload" href="${BASE}assets/routes.js">
+<link rel="modulepreload" href="${BASE}assets/viewer.js">
 <script type="module" src="${BASE}assets/app.js"></script>
 </head>
 <body>
@@ -66,6 +67,12 @@ ${r.view === "404" || r.view === "admin" ? '<meta name="robots" content="noindex
 <main id="app" class="wrap">${R.renderMain(S, r, ctx)}</main>
 <footer class="foot"><div class="wrap"><span id="foot">© ${R.esc(S.owner.name)} · Qatar University Honors Program</span><span id="upd">${upd ? "Last updated " + upd : ""}</span></div></footer>
 </div>
+<dialog id="viewer" class="drawer" aria-labelledby="vw-t"><div class="dw">
+<header class="dw-h"><div class="dw-tt"><small id="vw-k"></small><h2 id="vw-t"></h2></div>
+<div class="dw-a"><button type="button" class="dw-b dw-x" id="vw-x" aria-pressed="false"><span class="sr">Wider view</span>${R.icon("expand", "i ex")}${R.icon("shrink", "i sh")}</button>
+<a class="btn light dw-o" id="vw-o" href="#" target="_blank" rel="noopener">Open<span class="lg"> in Google Drive</span> ${R.icon("ext")}<span class="sr"> (opens in a new tab)</span></a>
+<button type="button" class="dw-b" id="vw-c"><span class="sr">Close</span>${R.icon("close")}</button></div></header>
+<div class="dw-body" id="vw-b"></div></div></dialog>
 <dialog id="dlg"><form class="dlg" id="dlgf" method="dialog"></form></dialog>
 <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
 </body>
@@ -127,7 +134,7 @@ await page("404.html", { view: "404" }, `${BASE}404.html`);
 await put("admin/index.html", shell(S, { view: "admin" }, `${BASE}admin/`, updatedAt));
 
 await mkdir(join(OUT, "assets"), { recursive: true });
-for (const f of ["styles.css", "routes.js", "render.js", "app.js", "admin.js"]) await copyFile(join("src", f), join(OUT, "assets", f));
+for (const f of ["styles.css", "routes.js", "render.js", "app.js", "viewer.js", "admin.js"]) await copyFile(join("src", f), join(OUT, "assets", f));
 for (const dir of ["vendor", "fonts"]) {
   await mkdir(join(OUT, "assets", dir), { recursive: true });
   for (const f of await readdir(join("src", dir))) await copyFile(join("src", dir, f), join(OUT, "assets", dir, f));
