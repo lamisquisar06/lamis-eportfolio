@@ -196,9 +196,12 @@ button{font:inherit;cursor:pointer}
 .count .reset{min-height:44px;padding:0 4px;border:0;background:none;color:var(--m);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .toc{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--rule)}
 .toc>li{position:relative;border-bottom:1px solid var(--rule)}
-.row{display:grid;grid-template-columns:2.6em minmax(0,1fr) auto;gap:2px 14px;align-items:baseline;padding:13px 6px 13px 4px;color:var(--ink);text-decoration:none;border-radius:8px;transition:background .15s}
-.row:hover{background:var(--hover)}.row:hover .name{color:var(--m)}
-.row[aria-current]{background:var(--soft)}
+.row{display:grid;grid-template-columns:2.6em minmax(0,1fr) auto;gap:2px 14px;align-items:baseline;margin-inline:-8px;padding:13px 14px 13px 12px;color:var(--ink);text-decoration:none;border-radius:8px;transition:background .15s,color .15s}
+/* Row highlight: bleeds 8px past the rules so the number isn't pinned to its edge; text stays aligned with the heading.
+   Hover only where a pointer can hover, so a tapped row doesn't stay tinted after the drawer closes on phones.
+   Keyboard focus gets the same tint as hover, and a tap gets brief :active feedback. */
+@media(hover:hover){.row:hover{background:var(--soft)}.row:hover .name{color:var(--m)}}
+.row:focus-visible,.row:active{background:var(--soft)}.row:focus-visible .name{color:var(--m)}
 .num{font-family:var(--serif);font-size:18px;color:var(--m);font-variant-numeric:tabular-nums;font-weight:400}
 .num .i{width:20px;height:20px;transform:translateY(3px)}
 .name{font-weight:600;font-size:16.5px;line-height:1.35}
