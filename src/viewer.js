@@ -145,7 +145,11 @@ if (dlg && typeof dlg.showModal === "function") {
     const wrap = document.createElement("div"); wrap.className = "dw-ph";
     const img = new Image();
     img.alt = a.querySelector("img")?.alt || v.title; img.decoding = "async";
-    img.addEventListener("load", () => wrap.classList.add("ready"), { once: true });
+    img.addEventListener("load", () => {
+      // Small originals may grow up to one and a half times, which still looks sharp; never more
+      if (img.naturalWidth) img.style.width = Math.round(img.naturalWidth * 1.5) + "px";
+      wrap.classList.add("ready");
+    }, { once: true });
     img.addEventListener("error", () => { const src = previewOf(v.href); wrap.replaceChildren(src ? frame(src, v) : fallback(v)); }, { once: true });
     img.src = a.dataset.img;
     wrap.append(img, waiting("Loading the photo…"));
