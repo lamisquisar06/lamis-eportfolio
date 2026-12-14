@@ -199,7 +199,7 @@ export function home(S, c, ctx) {
   const L = ctx.L, o = S.owner, all = sorted(c), { papers, media } = split(c);
   const n = { all: all.length, class: all.filter(r => r.kind === "class").length, beyond: all.filter(r => r.kind !== "class").length, docs: all.filter(r => docsOf(c, r).length).length };
   const hasOverall = (c.overall || []).length, newest = S.courses[0], earlier = newest && newest.id !== c.id;
-  const seg = (k, l) => `<button type="button" data-f="${k}" aria-pressed="${k === "all"}">${l}<span class="n">${n[k]}</span></button>`;
+  const seg = (k, l) => `<button type="button" data-f="${k}" aria-pressed="${k === "all"}"><span>${l}</span><span class="n">${n[k]}</span></button>`;
   let list = "";
   if (all.length > MONTHS_FROM) {
     const groups = [];
