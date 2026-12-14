@@ -213,6 +213,7 @@ if (dlg && typeof dlg.showModal === "function") {
   mark(document);
   new MutationObserver(() => mark(document)).observe(document.body, { childList: true, subtree: true });
 
+  const samePage = (x, y) => { const a = new URL(x, location.href), b = new URL(y, location.href); return a.origin === b.origin && a.pathname === b.pathname; };
   const plain = e => !(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);
   const admin = () => document.body.classList.contains("admin");
   const readLink = (t, inside) => {
@@ -228,7 +229,7 @@ if (dlg && typeof dlg.showModal === "function") {
     // Inside the drawer, a link back to the page underneath just closes the drawer
     if (inside) {
       const a = e.target.closest("a[href]");
-      if (a && !a.target && new URL(a.href, location.href).href === baseUrl) { e.preventDefault(); return close(); }
+      if (a && !a.target && samePage(a.href, baseUrl)) { e.preventDefault(); return close(); }
     }
     const r = readLink(e.target, inside);
     if (r) { e.preventDefault(); showRead(r, inside && views[views.length - 1]?.type === "read"); }
