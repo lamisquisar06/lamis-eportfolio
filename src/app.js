@@ -3,6 +3,7 @@
 // browser holds a Supabase session. Visitors never download the editor or supabase-js.
 import { links, route } from "./routes.js";
 import "./viewer.js";
+import { share } from "./share.js";
 
 let CFG = {};
 try { CFG = JSON.parse(document.getElementById("site-config")?.textContent || "{}"); } catch (e) {}
@@ -81,3 +82,11 @@ function ownerHere() {
 if (CFG.supabaseUrl && CFG.publishableKey && ownerHere()) {
   import("./admin.js").then(m => m.start({ CFG, L, applyFilter })).catch(err => console.error("Editor failed to load", err));
 }
+
+// Share on the full reflection pages (the drawer has its own). Hidden without JavaScript.
+for (const p of document.querySelectorAll(".pshare[hidden]")) p.hidden = false;
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-share]");
+  if (!b || b.closest("#viewer")) return;
+  share({ title: document.title, url: location.origin + location.pathname }, b, document.getElementById("live"));
+});

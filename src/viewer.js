@@ -8,6 +8,9 @@
 // (same origin) and shows its article, so the full page stays the one source of the text.
 // Previous / Next swap the reflection in place, so Back always returns to the list.
 // A paper opened from inside a reflection stacks on top; Back returns to the reflection.
+// Share (share.js) sends what is on top: a reflection's own address, or a file's Google Drive link.
+import { share } from "./share.js";
+
 const dlg = document.getElementById("viewer");
 if (dlg && typeof dlg.showModal === "function") {
   const $ = id => document.getElementById(id);
@@ -147,7 +150,7 @@ if (dlg && typeof dlg.showModal === "function") {
     const h = art.querySelector(":scope>.titlerow h1"), meta = art.querySelector(":scope>.meta");
     const v = { type: "read", url, docTitle: res.docTitle, title: (h?.textContent || res.docTitle).trim(), kind: (meta?.textContent || "").replace(/\s+/g, " ").trim() };
     art.querySelector(":scope>.titlerow")?.remove(); meta?.remove();
-    art.querySelectorAll(".eb").forEach(x => x.remove());
+    art.querySelectorAll(".eb, .pshare").forEach(x => x.remove()); // editor buttons; the drawer has its own Share
     // ids must stay unique next to the page behind
     art.querySelectorAll("[id]").forEach(el => {
       const n = "dw-" + el.id;
@@ -197,6 +200,12 @@ if (dlg && typeof dlg.showModal === "function") {
   });
 
   $("vw-c").addEventListener("click", close);
+  $("vw-s").addEventListener("click", e => {
+    const v = views[views.length - 1]; if (!v) return;
+    const site = baseTitle.split(" · ").slice(-2).join(" · "); // "Lamis Quisar · Honors E-Portfolio"
+    const url = v.type === "file" ? v.href : new URL(v.url).origin + new URL(v.url).pathname;
+    share({ title: v.type === "file" ? `${v.title} · ${site}` : v.docTitle || `${v.title} · ${site}`, url }, e.currentTarget, $("vw-live"));
+  });
   back.addEventListener("click", stepBack);
   wide.addEventListener("click", () => setWide(!dlg.classList.contains("wide")));
   dlg.addEventListener("cancel", e => { e.preventDefault(); stepBack(); });  // Escape steps out one level

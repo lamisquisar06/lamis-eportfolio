@@ -47,6 +47,7 @@ const P = {
   'md-ol': '<path d="M11 6h9M11 12h9M11 18h9M4 4.5h1.5V9M4 9h3M4 14.6a1.5 1.5 0 0 1 3 .2c0 1.2-3 2-3 3.7h3"/>',
   'md-quote': '<path d="M5 7h5v5c0 3-2 5-5 5.5M14 7h5v5c0 3-2 5-5 5.5"/>',
   'md-link': '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  share: '<path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
   book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/>',
 };
 export const icon = (n, cls = "i") => `<svg class="${cls}" data-i="${n}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${P[n] || P.link}</svg>`;
@@ -249,12 +250,14 @@ ${(c.overall || []).length ? `<li><a href="${L.overall(c.id)}">${icon("right")}O
 }
 const pnLink = (href, dir, num, title) => `<a class="${dir === "Next" ? "nx" : "pv"}" href="${href}">${dir === "Next" ? "" : icon("left")}<span><small>${dir}</small>${num ? `<b class="num" aria-hidden="true">${num}</b> ` : ""}${esc(title)}</span>${dir === "Next" ? icon("right") : ""}</a>`;
 const head = (title, sub, ctx, act) => `<div class="titlerow"><h1>${title}</h1>${act ? edBtn(ctx, act[0], act[1]) : ""}</div>${sub ? `<p class="meta">${sub}</p>` : ""}`;
+// Share (share.js): only with JavaScript, so it starts hidden; the drawer drops it and uses its own
+const shareBtn = ctx => ctx.admin ? "" : `<p class="pshare" hidden><button type="button" class="btn line" data-share>${icon("share")}<span class="lbl">Share</span></button></p>`;
 
 export function detail(S, c, r, ctx) {
   const L = ctx.L, all = sorted(c), i = all.indexOf(r), p = all[i - 1], nx = all[i + 1], f = fmtDate(r.date);
   const next = nx ? pnLink(L.refl(nx.id), "Next", pad(i + 2), nx.title) : (c.overall || []).length ? pnLink(L.overall(c.id), "Next", "", "Overall course reflection") : "<span></span>";
   return `<div class="read">${crumbs(S, c, ctx, r.title)}<article class="doc-body">
-${head(esc(r.title), `<span class="num">${pad(i + 1)}</span> of ${all.length} · ${esc(KIND[r.kind] || "Reflection")} · ${f ? f.long : esc(c.term)}`, ctx, ["refl", r.id])}
+${head(esc(r.title), `<span class="num">${pad(i + 1)}</span> of ${all.length} · ${esc(KIND[r.kind] || "Reflection")} · ${f ? f.long : esc(c.term)}`, ctx, ["refl", r.id])}${shareBtn(ctx)}
 ${(() => { const att = docsOf(c, r); return att.length ? `<section class="attached" aria-labelledby="h-att"><h2 id="h-att">Attached work</h2><ul>${att.map(d => { const u = safeUrl(d.url), t2 = TYPE[d.type] || TYPE.link, k = typeof d.label === "string" && d.label.trim() ? esc(d.label.trim()) : t2[3]; return `<li>${u ? view(ext(u, `${icon(t2[4])}<span>${esc(d.title)}<small>${k}</small></span>${icon("ext", "i go")}`), u, d.title, kindOf(d, t2)) : `<span>${esc(d.title)}</span>`}${edBtn(ctx, "doc", d.id)}</li>`; }).join("")}</ul></section>` : ""; })()}
 <div class="prose">${md(r.body)}</div>
 <nav class="pn" aria-label="Previous and next reflection">${p ? pnLink(L.refl(p.id), "Previous", pad(i), p.title) : "<span></span>"}${next}</nav>
@@ -264,7 +267,7 @@ ${(() => { const att = docsOf(c, r); return att.length ? `<section class="attach
 export function overall(S, c, ctx) {
   const all = sorted(c), last = all.at(-1);
   return `<div class="read">${crumbs(S, c, ctx, "Overall reflection")}<article class="doc-body">
-${head("Overall course reflection", courseLine(c), ctx, ["course", c.id])}
+${head("Overall course reflection", courseLine(c), ctx, ["course", c.id])}${shareBtn(ctx)}
 <div class="prose">${md(c.overall)}</div>
 <nav class="pn" aria-label="Previous and next">${last ? pnLink(ctx.L.refl(last.id), "Previous", pad(all.length), last.title) : "<span></span>"}${pnLink(ctx.L.course(S, c.id), "Next", "", "Back to all reflections")}</nav>
 </article>${sidePocket(S, c, ctx)}</div>`;
