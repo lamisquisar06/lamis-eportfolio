@@ -2,6 +2,7 @@
 // (with a spoken result count) and loads the owner editor only on /admin/ or when this
 // browser holds a Supabase session. Visitors never download the editor or supabase-js.
 import { links, route } from "./routes.js";
+import "./viewer.js";
 
 let CFG = {};
 try { CFG = JSON.parse(document.getElementById("site-config")?.textContent || "{}"); } catch (e) {}
