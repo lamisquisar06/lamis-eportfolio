@@ -52,7 +52,11 @@ const P = {
 export const icon = (n, cls = "i") => `<svg class="${cls}" data-i="${n}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${P[n] || P.link}</svg>`;
 const NEWTAB = '<span class="sr"> (opens in a new tab)</span>';
 // Marks a link that opens in the drawer (a quick look) when JavaScript runs; it stays a plain new-tab link otherwise.
-const view = (a, title, kind) => a.replace("<a ", `<a data-view data-title="${esc(title)}" data-kind="${esc(kind)}" `);
+// Google Drive and Docs links can open in the quick-look drawer (viewer.js); anything else
+// stays an ordinary new-tab link. Without JavaScript these are plain new-tab links too.
+const viewable = u => /^https:\/\/(drive|docs)\.google\.com\//.test(u || "");
+const view = (a, u, title, kind) => viewable(u) ? a.replace("<a ", `<a data-view data-title="${esc(title)}" data-kind="${esc(kind)}" `) : a;
+const kindOf = (d, t) => typeof d.label === "string" && d.label.trim() ? d.label.trim() : t[3];
 const ext = (u, inner, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${esc(u)}" target="_blank" rel="noopener">${inner}${NEWTAB}</a>`;
 const edBtn = (ctx, act, id, label = "Edit") => ctx.admin ? `<button type="button" class="eb" data-act="${act}" data-id="${esc(id || "")}">${label}</button>` : "";
 const docsOf = (c, r) => (r.docIds || []).map(id => c.documents.find(d => d.id === id)).filter(Boolean);
@@ -139,7 +143,7 @@ function skyline() {
 const SKY = skyline();
 const actsOf = (S, ctx) => {
   const o = S.owner, cv = safeUrl(o.cvUrl), li = safeUrl(o.linkedin);
-  return `${cv ? view(ext(cv, `View CV ${icon("ext")}`, "btn"), "CV", "Document") : ""}${li ? ext(li, `LinkedIn ${icon("ext")}`, "btn light") : ""}${edBtn(ctx, "profile", "", "Edit profile")}`;
+  return `${cv ? view(ext(cv, `View CV ${icon("ext")}`, "btn"), cv, "CV", "Document") : ""}${li ? ext(li, `LinkedIn ${icon("ext")}`, "btn light") : ""}${edBtn(ctx, "profile", "", "Edit profile")}`;
 };
 // The compact bar: the whole header on inner pages, and the copy that slides in on the home page
 export function bar(S, ctx) {
@@ -166,7 +170,7 @@ function fileRow(c, d, ctx, withSource = false) {
   const kind = typeof d.label === "string" && d.label.trim() ? esc(d.label.trim()) : t[3];
   const meta = [kind, src ? `From “${esc(src.title)}”` : ""].filter(Boolean).join(" · ");
   const inner = `${icon(t[4], "i ft")}<span class="t">${esc(d.title)}<small>${meta}</small>${withSource && d.blurb ? `<small class="blurb">${esc(d.blurb)}</small>` : ""}</span>`;
-  return `<li class="frow">${u ? `<a class="file" href="${esc(u)}" target="_blank" rel="noopener">${inner}${icon("ext", "i go")}${NEWTAB}</a>` : `<span class="file">${inner}</span>`}${edBtn(ctx, "doc", d.id)}</li>`;
+  return `<li class="frow">${u ? view(`<a class="file" href="${esc(u)}" target="_blank" rel="noopener">${inner}${icon("ext", "i go")}${NEWTAB}</a>`, u, d.title, kindOf(d, t)) : `<span class="file">${inner}</span>`}${edBtn(ctx, "doc", d.id)}</li>`;
 }
 const LIMIT = { documents: 5, media: 3 };
 const NOUN = { documents: ["paper", "papers"], media: ["media item", "media items"] };
@@ -251,7 +255,7 @@ export function detail(S, c, r, ctx) {
   const next = nx ? pnLink(L.refl(nx.id), "Next", pad(i + 2), nx.title) : (c.overall || []).length ? pnLink(L.overall(c.id), "Next", "", "Overall course reflection") : "<span></span>";
   return `<div class="read">${crumbs(S, c, ctx, r.title)}<article class="doc-body">
 ${head(esc(r.title), `<span class="num">${pad(i + 1)}</span> of ${all.length} · ${esc(KIND[r.kind] || "Reflection")} · ${f ? f.long : esc(c.term)}`, ctx, ["refl", r.id])}
-${(() => { const att = docsOf(c, r); return att.length ? `<section class="attached" aria-labelledby="h-att"><h2 id="h-att">Attached work</h2><ul>${att.map(d => { const u = safeUrl(d.url), t2 = TYPE[d.type] || TYPE.link, k = typeof d.label === "string" && d.label.trim() ? esc(d.label.trim()) : t2[3]; return `<li>${u ? ext(u, `${icon(t2[4])}<span>${esc(d.title)}<small>${k}</small></span>${icon("ext", "i go")}`) : `<span>${esc(d.title)}</span>`}${edBtn(ctx, "doc", d.id)}</li>`; }).join("")}</ul></section>` : ""; })()}
+${(() => { const att = docsOf(c, r); return att.length ? `<section class="attached" aria-labelledby="h-att"><h2 id="h-att">Attached work</h2><ul>${att.map(d => { const u = safeUrl(d.url), t2 = TYPE[d.type] || TYPE.link, k = typeof d.label === "string" && d.label.trim() ? esc(d.label.trim()) : t2[3]; return `<li>${u ? view(ext(u, `${icon(t2[4])}<span>${esc(d.title)}<small>${k}</small></span>${icon("ext", "i go")}`), u, d.title, kindOf(d, t2)) : `<span>${esc(d.title)}</span>`}${edBtn(ctx, "doc", d.id)}</li>`; }).join("")}</ul></section>` : ""; })()}
 <div class="prose">${md(r.body)}</div>
 <nav class="pn" aria-label="Previous and next reflection">${p ? pnLink(L.refl(p.id), "Previous", pad(i), p.title) : "<span></span>"}${next}</nav>
 </article>${sidePocket(S, c, ctx)}</div>`;

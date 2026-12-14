@@ -94,6 +94,13 @@ if (dlg && typeof dlg.showModal === "function") {
   dlg.addEventListener("cancel", e => { e.preventDefault(); close(); });       // Escape
   dlg.addEventListener("click", e => { if (e.target === dlg) close(); });       // click on the blurred page
 
+  // These links now open a preview here, so say that to screen readers instead of "new tab".
+  const mark = root => root.querySelectorAll("a[data-view]").forEach(a => {
+    a.setAttribute("aria-haspopup", "dialog");
+    a.querySelectorAll(".sr").forEach(s => { if (/new tab/.test(s.textContent)) s.textContent = " (opens a preview)"; });
+  });
+  mark(document);
+  new MutationObserver(() => mark(document)).observe(document.body, { childList: true, subtree: true });
   document.addEventListener("click", e => {
     const a = e.target.closest("a[data-view]");
     if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
