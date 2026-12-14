@@ -43,6 +43,36 @@ document.addEventListener("keydown", e => {
   if (d) { d.open = false; d.querySelector("summary").focus(); }
 });
 
+// The header stays within reach. Home: the compact bar (#pin) slides in once the sunset banner has
+// scrolled under it. Phones: the bar tucks away while you scroll down and returns as soon as you
+// scroll up, the "partially persistent" header that keeps reading space free (not with reduced motion).
+const head = document.getElementById("banner"), pin = document.getElementById("pin");
+if (head && pin) {
+  const phone = matchMedia("(max-width:600px)"), calm = matchMedia("(prefers-reduced-motion:reduce)");
+  let heroGone = false, tuck = false, lastY = Math.max(0, scrollY), queued = false;
+  const paint = () => {
+    const compact = head.classList.contains("compact"), away = tuck && phone.matches && !calm.matches;
+    pin.classList.toggle("on", !compact && heroGone && !away);
+    head.classList.toggle("tuck", compact && away);
+  };
+  // "gone" once the banner's bottom passes under the bar (71px), so the bar takes over where the hero ends
+  if ("IntersectionObserver" in window) new IntersectionObserver(([e]) => { heroGone = !e.isIntersecting; paint(); }, { rootMargin: "-72px 0px 0px 0px" }).observe(head);
+  addEventListener("scroll", () => {
+    if (queued) return; queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      const y = Math.max(0, scrollY), d = y - lastY;   // max(): iOS bounce at the top goes negative
+      if (y < 120) tuck = false;
+      else if (Math.abs(d) < 10) return;                // ignore jitter; small moves add up until they count
+      else tuck = d > 0;
+      lastY = y; paint();
+    });
+  }, { passive: true });
+  // a keyboard user tabbing into the bar always gets it back
+  document.addEventListener("focusin", e => { if (tuck && (head.contains(e.target) || pin.contains(e.target))) { tuck = false; paint(); } });
+  phone.addEventListener("change", paint); calm.addEventListener("change", paint);
+}
+
 function ownerHere() {
   if (route({ courses: [] }, location.pathname, L).view === "admin") return true;
   try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch (e) { return false; }

@@ -61,6 +61,7 @@ ${r.view === "404" || r.view === "admin" ? '<meta name="robots" content="noindex
 <a class="skip" href="#app">Skip to content</a>
 <div id="abar"></div>
 <div class="frame">
+<div class="pin" id="pin"><div class="banner compact">${R.bar(S, ctx)}</div></div>
 <header class="banner${r.view === "home" ? "" : " compact"}" id="banner">${R.banner(S, ctx)}</header>
 <main id="app" class="wrap">${R.renderMain(S, r, ctx)}</main>
 <footer class="foot"><div class="wrap"><span id="foot">© ${R.esc(S.owner.name)} · Qatar University Honors Program</span><span id="upd">${upd ? "Last updated " + upd : ""}</span></div></footer>
