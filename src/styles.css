@@ -310,6 +310,22 @@ dialog.drawer::backdrop{background:rgba(44,24,18,.26);-webkit-backdrop-filter:bl
 .dw-wait::before{content:"";width:44px;height:56px;border-radius:6px;background:var(--card);border:1px solid var(--rule2);animation:dw-breathe 1.6s ease-in-out infinite}
 .dw-f.ready .dw-wait{opacity:0;visibility:hidden;pointer-events:none}
 @keyframes dw-breathe{50%{opacity:.45;transform:translateY(-2px)}}
+/* reading a reflection in the drawer: the page's own article, at a comfortable measure */
+.dw-read{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;padding:30px clamp(20px,5vw,52px) 44px;background:var(--paper);outline:0}
+.dw-read>.doc-body{max-width:68ch;margin:0 auto}
+.dw-read .attached{margin-top:0}
+.dw-read .pn{margin-top:40px}
+.dw-tt h2:focus{outline:0}
+.dw-bk{margin-left:-6px;flex:none}
+.drawer.reading .dw-x{display:none}
+/* how far through the reflection you are: the header's maroon rule fills as you read */
+@supports (animation-timeline:scroll()) and (timeline-scope:none){
+  .dw{timeline-scope:--dwread}
+  .dw-read{scroll-timeline:--dwread block}
+  .drawer.reading .dw-h{position:relative;border-bottom-color:rgba(122,18,48,.18)}
+  .drawer.reading .dw-h::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:3px;background:var(--m);transform-origin:0 50%;
+    animation:readline linear both;animation-timeline:--dwread}
+}
 .dw-none{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;height:100%;padding:24px;text-align:center;color:var(--mute);font-size:17px}
 @keyframes dw-in{from{transform:translateX(calc(100% + 24px))}}
 @keyframes dw-out{to{transform:translateX(calc(100% + 24px))}}
@@ -327,6 +343,8 @@ dialog.drawer.leaving::backdrop{animation:bd-out .22s linear forwards}
   dialog.drawer.leaving{animation-name:dw-down}
   .dw-h{padding:12px 10px 12px 18px;gap:8px}
   .dw-x,.dw-a .lg{display:none}
+  #vw-p{display:none}   /* the sheet is already nearly full screen */
+  .dw-read{padding:22px 18px 36px}
   .dw-a .btn{padding:0 14px}
 }
 
@@ -389,7 +407,7 @@ a:is(:hover,:focus-visible)>[data-i=left]{transform:translateX(-3px)}
 /* reading line: how far through a reflection you are (scroll-linked; absent where unsupported) */
 @keyframes readline{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @supports (animation-timeline:scroll()){
-  body:has(.doc-body>.prose)::before{content:"";position:fixed;inset:0 0 auto 0;height:3px;z-index:25;background:var(--m);transform:scaleX(0);transform-origin:0 50%;pointer-events:none;
+  body:has(main .doc-body>.prose)::before{content:"";position:fixed;inset:0 0 auto 0;height:3px;z-index:25;background:var(--m);transform:scaleX(0);transform-origin:0 50%;pointer-events:none;
     animation:readline linear both;animation-timeline:scroll(root block)}
 }
 @view-transition{navigation:auto}

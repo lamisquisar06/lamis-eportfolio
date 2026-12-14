@@ -1,14 +1,25 @@
-// The drawer: a quick look at a paper, a media item or the CV without leaving the page.
-// Links marked data-view open here on a plain click; Ctrl/Cmd/Shift/middle click and no-JS
-// visitors keep the ordinary new tab. Built on <dialog>.showModal(), so focus moves in and
-// comes back, Escape closes, and the page behind is inert. The browser's Back button (and
-// Android's back gesture) closes the drawer instead of leaving the site.
+// The drawer: a quick look at a reflection, a paper, a media item or the CV without leaving the list.
+// Plain left clicks open it; Ctrl/Cmd/Shift/middle click and no-JS visitors keep ordinary links.
+// Built on <dialog>.showModal(), so focus moves in and comes back, Escape closes, and the page
+// behind is inert. Every view is a history entry, so Back (and Android's back gesture) steps out.
+//
+// Reflections: the address bar shows the reflection's own address while it is open, so sharing,
+// bookmarking and refresh all land on the full page. The drawer reads that same static page
+// (same origin) and shows its article, so the full page stays the one source of the text.
+// Previous / Next swap the reflection in place, so Back always returns to the list.
+// A paper opened from inside a reflection stacks on top; Back returns to the reflection.
 const dlg = document.getElementById("viewer");
 if (dlg && typeof dlg.showModal === "function") {
   const $ = id => document.getElementById(id);
-  const body = $("vw-b"), wide = $("vw-x"), open = $("vw-o");
+  const body = $("vw-b"), wide = $("vw-x"), open = $("vw-o"), full = $("vw-p"), back = $("vw-bk"), title = $("vw-t");
   const calm = matchMedia("(prefers-reduced-motion:reduce)");
-  let opener = null, closing = false;
+  let CFG = {}; try { CFG = JSON.parse($("site-config")?.textContent || "{}"); } catch (e) {}
+  const BASE = (CFG.base || "/").replace(/\/?$/, "/");
+  const views = [];                     // what the drawer shows, bottom to top; history.state.viewer = views.length
+  let opener = null, closing = false, baseTitle = document.title, baseUrl = location.href;
+
+  // A reload or a shared link lands on a full page: drop any drawer entry left in history.
+  if (history.state?.viewer) history.replaceState(null, "");
 
   const setWide = on => {
     dlg.classList.toggle("wide", on); wide.setAttribute("aria-pressed", String(on));
@@ -16,20 +27,55 @@ if (dlg && typeof dlg.showModal === "function") {
   };
   try { setWide(localStorage.getItem("vw-wide") === "1"); } catch (e) {}
 
-  function show(a) {
-    opener = a;
-    $("vw-t").textContent = a.dataset.title || a.textContent.trim();
-    $("vw-k").textContent = a.dataset.kind || "";
-    open.href = a.href;
-    const src = previewOf(a.href);
-    body.replaceChildren(src ? frame(src, a) : fallback(a));
-    closing = false; dlg.classList.remove("leaving");
-    dlg.showModal();
-    $("vw-c").focus();
-    history.pushState({ viewer: 1 }, "");
+  const depth = () => history.state?.viewer || 0;
+  // Reflections and the overall reflection on this site (never the editor or other pages)
+  const readable = href => {
+    let u; try { u = new URL(href, location.href); } catch (e) { return false; }
+    if (u.origin !== location.origin || !u.pathname.startsWith(BASE)) return false;
+    return /^(reflections\/[^/]+|semesters\/[^/]+\/overall)\/?$/.test(decodeURIComponent(u.pathname.slice(BASE.length)));
+  };
+  const onListPage = () => !document.querySelector("main .doc-body>.prose");
+  const labelOf = a => (a.dataset.title || a.querySelector(".name")?.firstChild?.textContent || a.querySelector("b")?.textContent || a.textContent).trim();
+
+  /* ---------- painting ---------- */
+  function paint() {
+    const v = views[views.length - 1], file = v.type === "file";
+    title.textContent = v.title;
+    $("vw-k").textContent = v.kind;
+    open.hidden = !file; full.hidden = file;
+    if (file) open.href = v.href; else full.href = v.url;
+    back.hidden = views.length < 2;
+    if (!back.hidden) back.querySelector(".sr").textContent = `Back to ${views[views.length - 2].title}`;
+    dlg.classList.toggle("reading", !file);
+    body.replaceChildren(v.node);
+    if (!file) v.node.scrollTop = v.top || 0;
+    const read = [...views].reverse().find(x => x.type === "read" && x.docTitle);
+    document.title = read ? read.docTitle : baseTitle;
   }
-  // Google's own viewer for a Drive file, Doc or folder. Only Google hosts are framed
-  // (the CSP's frame-src allows just these two); anything else gets the fallback.
+  // Open the drawer (first view) or stack a view on top (a paper inside a reflection)
+  function push(v, a) {
+    const top = views[views.length - 1];
+    if (top?.type === "read") top.top = top.node.scrollTop;
+    const first = !dlg.open;
+    if (first) { opener = a; views.length = 0; baseTitle = document.title; baseUrl = location.href; }
+    views.push(v);
+    history.pushState({ viewer: views.length }, "", v.url || location.href);
+    paint();
+    if (first) {
+      closing = false; dlg.classList.remove("leaving");
+      dlg.showModal();
+      $("vw-c").focus();
+    } else title.focus();
+  }
+  // Swap the top view (Previous / Next, or a reflection that finished loading)
+  function swap(v, focus) {
+    views[views.length - 1] = v;
+    history.replaceState({ viewer: views.length }, "", v.url || location.href);
+    paint();
+    if (focus) title.focus();          // screen readers hear the new title
+  }
+
+  /* ---------- files (Google Drive and Docs) ---------- */
   function previewOf(href) {
     let u; try { u = new URL(href); } catch (e) { return null; }
     const ok = s => /^[\w-]{20,}$/.test(s);
@@ -49,62 +95,147 @@ if (dlg && typeof dlg.showModal === "function") {
     }
     return null;
   }
-  // The preview, with a calm placeholder until Google's viewer has drawn. If it is slow,
-  // the placeholder offers the Drive link rather than leaving a blank panel.
-  function frame(src, a) {
-    const wrap = document.createElement("div"); wrap.className = "dw-f";
+  const driveBtn = href => { const b = open.cloneNode(true); b.removeAttribute("id"); b.hidden = false; b.className = "btn"; b.href = href; return b; };
+  const waiting = text => {
     const wait = document.createElement("div"); wait.className = "dw-wait"; wait.setAttribute("role", "status");
-    const msg = document.createElement("p"); msg.textContent = "Loading the preview…";
-    wait.append(msg);
+    const msg = document.createElement("p"); msg.textContent = text; wait.append(msg);
+    return wait;
+  };
+  // Google's viewer, with a calm placeholder until it has drawn; if slow, the Drive link is offered.
+  function frame(src, v) {
+    const wrap = document.createElement("div"); wrap.className = "dw-f";
+    const wait = waiting("Loading the preview…");
     const f = document.createElement("iframe");
-    f.title = `${a.dataset.title || "File"} preview`;
+    f.title = `${v.title || "File"} preview`;
     f.src = src;
     f.allow = "fullscreen; autoplay";
     f.setAttribute("allowfullscreen", "");
-    let slow = setTimeout(() => {
-      msg.textContent = "The preview is taking a while.";
-      const b = open.cloneNode(true); b.removeAttribute("id"); b.className = "btn"; wait.append(b);
-    }, 9000);
+    const slow = setTimeout(() => { wait.firstChild.textContent = "The preview is taking a while."; wait.append(driveBtn(v.href)); }, 9000);
     f.addEventListener("load", () => { clearTimeout(slow); wrap.classList.add("ready"); }, { once: true });
     wrap.append(f, wait);
     return wrap;
   }
-  // Shown when a link can't be previewed here: the file is one tap away.
-  function fallback(a) {
+  function fallback(v) {
     const d = document.createElement("div"); d.className = "dw-none";
     const p = document.createElement("p"); p.textContent = "This one opens in Google Drive.";
-    const b = open.cloneNode(true); b.removeAttribute("id"); b.className = "btn";
-    d.append(p, b); return d;
+    d.append(p, driveBtn(v.href)); return d;
   }
-  // Slide out, then close; the browser puts focus back on the link that opened it.
+  function showFile(a) {
+    const v = { type: "file", title: a.dataset.title || a.textContent.trim(), kind: a.dataset.kind || "", href: a.href };
+    const src = previewOf(a.href);
+    v.node = src ? frame(src, v) : fallback(v);
+    push(v, a);
+  }
+
+  /* ---------- reflections ---------- */
+  const cache = new Map();
+  // Fetch the reflection's own static page once and keep its article
+  function grab(url) {
+    if (!cache.has(url)) cache.set(url, fetch(url, { headers: { accept: "text/html" } })
+      .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.text(); })
+      .then(t => {
+        const d = new DOMParser().parseFromString(t, "text/html");
+        const art = d.querySelector("main .doc-body");
+        if (!art) throw new Error("No article on that page");
+        return { art, docTitle: d.title };
+      })
+      .catch(e => { cache.delete(url); throw e; }));
+    return cache.get(url);
+  }
+  function build(url, res) {
+    const art = document.importNode(res.art, true);
+    const h = art.querySelector(":scope>.titlerow h1"), meta = art.querySelector(":scope>.meta");
+    const v = { type: "read", url, docTitle: res.docTitle, title: (h?.textContent || res.docTitle).trim(), kind: (meta?.textContent || "").replace(/\s+/g, " ").trim() };
+    art.querySelector(":scope>.titlerow")?.remove(); meta?.remove();
+    art.querySelectorAll(".eb").forEach(x => x.remove());
+    // ids must stay unique next to the page behind
+    art.querySelectorAll("[id]").forEach(el => {
+      const n = "dw-" + el.id;
+      art.querySelectorAll(`[aria-labelledby="${CSS.escape(el.id)}"]`).forEach(x => x.setAttribute("aria-labelledby", n));
+      el.id = n;
+    });
+    mark(art);
+    const wrap = document.createElement("div"); wrap.className = "dw-read"; wrap.tabIndex = -1;
+    wrap.append(art);
+    v.node = wrap;
+    return v;
+  }
+  // Open (or, from inside the drawer, swap to) a reflection. The drawer opens at once with a
+  // placeholder; if the page can't be read, the visitor simply goes to the full page.
+  function showRead(a, inPlace) {
+    const url = new URL(a.href, location.href).href;
+    const v = { type: "read", url, title: labelOf(a), kind: "", node: waiting("Opening the reflection…") };
+    inPlace ? swap(v, false) : push(v, a);
+    grab(url).then(res => {
+      if (views[views.length - 1] !== v) return;   // the visitor moved on
+      swap(build(url, res), true);
+    }, () => { if (views[views.length - 1] === v) location.assign(url); });
+  }
+
+  /* ---------- closing ---------- */
   function finish() {
     if (!dlg.open || closing) return;
     closing = true;
-    const done = () => { dlg.classList.remove("leaving"); dlg.close(); body.replaceChildren(); closing = false; if (opener?.isConnected) opener.focus(); };
+    const done = () => {
+      dlg.classList.remove("leaving", "reading"); dlg.close(); body.replaceChildren();
+      views.length = 0; document.title = baseTitle; closing = false;
+      if (opener?.isConnected) opener.focus();
+    };
     if (calm.matches) return done();
     dlg.classList.add("leaving");
     setTimeout(done, 220);
   }
-  // Every way of closing goes through history, so Back and the Close button agree.
-  const close = () => (history.state?.viewer ? history.back() : finish());
-  addEventListener("popstate", finish);
+  // Every way out goes through history, so Back, Close and Escape agree.
+  const close = () => { const d = depth(); d ? history.go(-d) : finish(); };
+  const stepBack = () => (depth() > 1 ? history.back() : close());
+  addEventListener("popstate", () => {
+    if (!dlg.open) return;
+    const d = depth();
+    if (!d) return finish();
+    if (d > views.length) return;      // Forward into a drawer that is gone: stay on the page
+    views.length = d; paint(); title.focus();
+  });
 
   $("vw-c").addEventListener("click", close);
+  back.addEventListener("click", stepBack);
   wide.addEventListener("click", () => setWide(!dlg.classList.contains("wide")));
-  dlg.addEventListener("cancel", e => { e.preventDefault(); close(); });       // Escape
-  dlg.addEventListener("click", e => { if (e.target === dlg) close(); });       // click on the blurred page
+  dlg.addEventListener("cancel", e => { e.preventDefault(); stepBack(); });  // Escape steps out one level
+  dlg.addEventListener("click", e => { if (e.target === dlg) close(); });    // click on the blurred page
 
-  // These links now open a preview here, so say that to screen readers instead of "new tab".
-  const mark = root => root.querySelectorAll("a[data-view]").forEach(a => {
-    a.setAttribute("aria-haspopup", "dialog");
-    a.querySelectorAll(".sr").forEach(s => { if (/new tab/.test(s.textContent)) s.textContent = " (opens a preview)"; });
-  });
+  /* ---------- wiring links ---------- */
+  // Files now open a preview here, so say that to screen readers instead of "new tab".
+  function mark(root) {
+    root.querySelectorAll("a[data-view]").forEach(a => {
+      a.setAttribute("aria-haspopup", "dialog");
+      a.querySelectorAll(".sr").forEach(s => { if (/new tab/.test(s.textContent)) s.textContent = " (opens a preview)"; });
+    });
+  }
   mark(document);
   new MutationObserver(() => mark(document)).observe(document.body, { childList: true, subtree: true });
+
+  const plain = e => !(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);
+  const admin = () => document.body.classList.contains("admin");
+  const readLink = (t, inside) => {
+    const a = t?.closest?.("a[href]");
+    if (!a || a.target || a.hasAttribute("download") || !readable(a.href)) return null;
+    return inside || (onListPage() && !admin() && !a.closest("#viewer")) ? a : null;
+  };
   document.addEventListener("click", e => {
-    const a = e.target.closest("a[data-view]");
-    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    if (document.body.classList.contains("admin") && e.target.closest(".eb")) return;
-    e.preventDefault(); show(a);
+    if (!plain(e)) return;
+    const inside = !!e.target.closest("#viewer .dw-read");
+    const f = e.target.closest("a[data-view]");
+    if (f) { if (admin() && e.target.closest(".eb")) return; e.preventDefault(); return showFile(f); }
+    // Inside the drawer, a link back to the page underneath just closes the drawer
+    if (inside) {
+      const a = e.target.closest("a[href]");
+      if (a && !a.target && new URL(a.href, location.href).href === baseUrl) { e.preventDefault(); return close(); }
+    }
+    const r = readLink(e.target, inside);
+    if (r) { e.preventDefault(); showRead(r, inside && views[views.length - 1]?.type === "read"); }
   });
+  // Fetch a reflection as soon as the visitor shows intent, so it opens without a wait
+  const warm = e => { const a = readLink(e.target, !!e.target?.closest?.("#viewer .dw-read")); if (a) grab(new URL(a.href, location.href).href).catch(() => {}); };
+  document.addEventListener("pointerover", warm, { passive: true });
+  document.addEventListener("focusin", warm);
+  document.addEventListener("touchstart", warm, { passive: true });
 }
