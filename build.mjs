@@ -66,11 +66,13 @@ ${r.view === "404" || r.view === "admin" ? '<meta name="robots" content="noindex
 <meta name="theme-color" content="#f9cdb0">
 <link rel="preload" href="${BASE}assets/fonts/figtree-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="${BASE}assets/fonts/young-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script src="${BASE}assets/ts.js"></script>
 <link rel="stylesheet" href="${BASE}assets/styles.css">
 <script id="site-config" type="application/json">${jsonForScript(cfg)}</script>
 <link rel="modulepreload" href="${BASE}assets/routes.js">
 <link rel="modulepreload" href="${BASE}assets/viewer.js">
 <link rel="modulepreload" href="${BASE}assets/share.js">
+<link rel="modulepreload" href="${BASE}assets/textsize.js">
 <script type="module" src="${BASE}assets/app.js"></script>
 </head>
 <body>
@@ -86,6 +88,7 @@ ${r.view === "404" || r.view === "admin" ? '<meta name="robots" content="noindex
 <header class="dw-h"><button type="button" class="dw-b dw-bk" id="vw-bk" hidden><span class="sr">Back</span>${R.icon("left")}</button><div class="dw-tt"><small id="vw-k"></small><h2 id="vw-t" tabindex="-1"></h2></div>
 <div class="dw-a"><button type="button" class="dw-b dw-x" id="vw-x" aria-pressed="false"><span class="sr">Wider view</span>${R.icon("expand", "i ex")}${R.icon("shrink", "i sh")}</button>
 <a class="btn light dw-o" id="vw-o" href="#" target="_blank" rel="noopener"><span>Open<span class="lg"> in Google Drive</span></span> ${R.icon("ext")}<span class="sr"> (opens in a new tab)</span></a>
+${R.textSize("ts-dw", `<button type="button" class="dw-b tsz-b" aria-expanded="false" aria-controls="ts-dw"><span class="tsz-aa" aria-hidden="true">Aa</span><span class="sr">Text size</span></button>`)}
 <button type="button" class="btn light dw-o dw-s" id="vw-s">${R.icon("share")}<span class="lbl">Share</span></button>
 <a class="btn light dw-o" id="vw-p" href="#" hidden><span>Full page</span> ${R.icon("right")}</a>
 <button type="button" class="dw-b" id="vw-c"><span class="sr">Close</span>${R.icon("close")}</button></div></header>
@@ -152,7 +155,7 @@ await page("404.html", { view: "404" }, `${BASE}404.html`);
 await put("admin/index.html", shell(S, { view: "admin" }, `${BASE}admin/`, updatedAt));
 
 await mkdir(join(OUT, "assets"), { recursive: true });
-for (const f of ["styles.css", "routes.js", "render.js", "app.js", "viewer.js", "share.js", "admin.js"]) await copyFile(join("src", f), join(OUT, "assets", f));
+for (const f of ["styles.css", "routes.js", "render.js", "app.js", "viewer.js", "share.js", "textsize.js", "ts.js", "admin.js"]) await copyFile(join("src", f), join(OUT, "assets", f));
 await copyFile(join("src", "og-card.png"), join(OUT, "assets", "og-card.png"));
 for (const dir of ["vendor", "fonts"]) {
   await mkdir(join(OUT, "assets", dir), { recursive: true });

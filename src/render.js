@@ -255,7 +255,11 @@ ${(c.overall || []).length ? `<li><a href="${L.overall(c.id)}">${icon("right")}O
 const pnLink = (href, dir, num, title) => `<a class="${dir === "Next" ? "nx" : "pv"}" href="${href}">${dir === "Next" ? "" : icon("left")}<span><small>${dir}</small>${num ? `<b class="num" aria-hidden="true">${num}</b> ` : ""}${esc(title)}</span>${dir === "Next" ? icon("right") : ""}</a>`;
 const head = (title, sub, ctx, act) => `<div class="titlerow"><h1>${title}</h1>${act ? edBtn(ctx, act[0], act[1]) : ""}</div>${sub ? `<p class="meta">${sub}</p>` : ""}`;
 // Share (share.js): only with JavaScript, so it starts hidden; the drawer drops it and uses its own
-const shareBtn = ctx => ctx.admin ? "" : `<p class="pshare" hidden><button type="button" class="btn line" data-share>${icon("share")}<span class="lbl">Share</span></button></p>`;
+// Text size (textsize.js): three steps for reading, remembered on this device. Also needs JavaScript.
+export const textSize = (id, btn) => `<div class="tsz">${btn}<div class="tsz-p" id="${id}" role="group" aria-label="Text size" hidden>${
+  [["1", "Standard"], ["2", "Large"], ["3", "Larger"]].map(([n, l]) => `<button type="button" data-ts="${n}" aria-pressed="false"><span class="tsz-a s${n}" aria-hidden="true">A</span><span>${l}</span>${icon("tick", "i tk")}</button>`).join("")}</div></div>`;
+const tszBtn = id => `<button type="button" class="btn line tsz-b" aria-expanded="false" aria-controls="${id}"><span class="tsz-aa" aria-hidden="true">Aa</span><span class="lbl">Text size</span></button>`;
+const shareBtn = ctx => ctx.admin ? "" : `<div class="pshare" hidden>${textSize("ts-pg", tszBtn("ts-pg"))}<button type="button" class="btn line" data-share>${icon("share")}<span class="lbl">Share</span></button></div>`;
 
 export function detail(S, c, r, ctx) {
   const L = ctx.L, all = sorted(c), i = all.indexOf(r), p = all[i - 1], nx = all[i + 1], f = fmtDate(r.date);

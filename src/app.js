@@ -4,6 +4,7 @@
 import { links, route } from "./routes.js";
 import "./viewer.js";
 import { share } from "./share.js";
+import "./textsize.js";
 
 let CFG = {};
 try { CFG = JSON.parse(document.getElementById("site-config")?.textContent || "{}"); } catch (e) {}

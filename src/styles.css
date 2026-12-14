@@ -156,13 +156,19 @@ button{font:inherit;cursor:pointer}
 .acts{display:flex;gap:10px;flex-wrap:wrap}
 
 /* ---------- prose (rendered Markdown) ---------- */
-.prose{max-width:68ch;font-size:17.5px;line-height:1.7;color:var(--ink)}
-.prose p{margin:0 0 1em;text-wrap:pretty}
-.prose h2{font-size:26px;margin:1.5em 0 .5em}.prose h3{font-size:21px;margin:1.4em 0 .4em}
-.prose h4{font-family:var(--sans);font-weight:700;font-size:17px;margin:1.3em 0 .3em}
+/* Reading size is in rem, so it grows with the visitor's own browser text size (px would ignore it),
+   times --ts, the Text size choice (textsize.js). 19px on a computer, 18px on a phone, line height 1.65,
+   about 65–70 characters a line on a wide screen. Headings and quotes are in em, so they keep their scale. */
+:root{--ts:1}
+html[data-ts="2"]{--ts:1.125}
+html[data-ts="3"]{--ts:1.25}
+.prose{--read:1.1875rem;max-width:68ch;font-size:calc(var(--read) * var(--ts));line-height:1.65;color:var(--ink);font-kerning:normal}
+.prose p{margin:0 0 1.05em;text-wrap:pretty}
+.prose h2{font-size:1.45em;line-height:1.25;margin:1.5em 0 .5em}.prose h3{font-size:1.2em;line-height:1.3;margin:1.4em 0 .4em}
+.prose h4{font-family:var(--sans);font-weight:700;font-size:1em;margin:1.3em 0 .3em}
 .prose>:first-child{margin-top:0}
 .prose ul,.prose ol{margin:0 0 1em;padding-left:1.3em}.prose li{margin:.3em 0}.prose li::marker{color:var(--m)}
-.prose blockquote{margin:1.2em 0;padding:2px 0 2px 20px;border-left:1px solid var(--rule2);font-family:var(--serif);font-size:19px;line-height:1.55;color:var(--ink2)}
+.prose blockquote{margin:1.2em 0;padding:2px 0 2px 20px;border-left:1px solid var(--rule2);font-family:var(--serif);font-size:1.08em;line-height:1.55;color:var(--ink2)}
 .prose blockquote p:last-child{margin-bottom:0}
 .prose hr{border:0;border-top:1px solid var(--rule);margin:1.6em 0}
 .prose strong{font-weight:700}
@@ -343,8 +349,27 @@ dialog.drawer::backdrop{background:rgba(44,24,18,.26);-webkit-backdrop-filter:bl
 /* Share: one action (share.js); after a copy it reads "Link copied" with a tick for a moment */
 .btn.done{color:var(--m2)}
 .btn.done .i{transition:none}
-.pshare{margin-top:14px}
+.pshare{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pshare[hidden]{display:none}
 .pshare .btn{min-height:44px;padding:0 16px;font-size:14.5px}
+/* Text size: "Aa" opens three choices, each showing its own size */
+.tsz{position:relative}
+.tsz-aa{font-family:var(--serif);font-size:17px;line-height:1;letter-spacing:-.02em}
+.dw-b.tsz-b .tsz-aa{font-size:18px}
+.tsz-b[aria-expanded=true]{background:var(--hover);color:var(--m2)}
+.tsz-p{position:absolute;z-index:30;top:calc(100% + 8px);left:0;min-width:200px;padding:6px;border-radius:14px;background:var(--card);
+  box-shadow:0 0 0 1px rgba(122,18,48,.14),0 14px 36px rgba(44,24,18,.2);display:grid;gap:2px}
+.tsz-p[hidden]{display:none}
+.dw-a .tsz-p{left:auto;right:0}
+.tsz-p button{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border:0;border-radius:9px;background:none;color:var(--ink);font:600 15.5px var(--sans);text-align:left;cursor:pointer}
+.tsz-p button:hover{background:var(--soft)}
+.tsz-p button[aria-pressed=true]{background:var(--soft);color:var(--m2)}
+.tsz-p button>span:nth-child(2){flex:1}
+.tsz-a{width:26px;text-align:center;font-family:var(--serif);line-height:1;color:var(--m)}
+.tsz-a.s1{font-size:15px}.tsz-a.s2{font-size:19px}.tsz-a.s3{font-size:23px}
+.tsz-p .tk{width:18px;height:18px;color:var(--m);visibility:hidden}
+.tsz-p button[aria-pressed=true] .tk{visibility:visible}
+.drawer:not(.reading) .dw-a .tsz{display:none}   /* papers and media are Google's own viewer: nothing to resize */
 /* how far through the reflection you are: the header's maroon rule fills as you read */
 @supports (animation-timeline:scroll()) and (timeline-scope:none){
   .dw{timeline-scope:--dwread}
@@ -373,6 +398,8 @@ dialog.drawer.leaving::backdrop{animation:bd-out .22s linear forwards}
   #vw-p{display:none}   /* the sheet is already nearly full screen */
   .dw-read{padding:22px 18px 36px}
   .dw-a .btn{padding:0 14px}
+  .dw-a{gap:6px}
+  .dw-a .dw-s{width:44px;padding:0}.dw-a .dw-s .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
 
 /* ---------- attached work (reflection pages) ---------- */
@@ -396,6 +423,8 @@ dialog.drawer.leaving::backdrop{animation:bd-out .22s linear forwards}
   .meta,.crumbs ol,.earlier,.jump a,.picker summary,.file small.blurb,.seg button,.tog{font-size:15.5px}
   .ex,.file .t,.attached a,.links a,.mail,.more,.pn a,.btn,.menu b,.empty,.small-prose{font-size:16px}
   .name{font-size:17.5px}
+  .prose{--read:1.125rem}
+  .prose p,.prose li{hyphens:auto;-webkit-hyphens:auto;hyphenate-limit-chars:8 4 4}
   .ex{line-height:1.5}
   .small-prose{line-height:1.6}
 }
