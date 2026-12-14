@@ -7,8 +7,23 @@ import "./viewer.js";
 let CFG = {};
 try { CFG = JSON.parse(document.getElementById("site-config")?.textContent || "{}"); } catch (e) {}
 const L = links(CFG.base || "/");
-const LABEL = { all: "", class: " in class", beyond: " beyond class", docs: " with attached work" };
-let filter = "all";
+const LABEL = { all: "", class: " in class", beyond: " beyond class" };
+// Two filters that combine: the kind (one of All / In class / Beyond class) and "has attached work".
+let kind = "all", docs = false;
+
+// The maroon highlight slides to the chosen kind. Without this (or before it runs) the chosen
+// button paints its own background, so the control never looks unselected.
+function slide(seg) {
+  const on = seg.querySelector("[aria-pressed=true]"), th = seg.querySelector(".thumb");
+  if (!on || !th || !on.offsetWidth) return;
+  th.style.width = on.offsetWidth + "px";
+  th.style.transform = `translateX(${on.offsetLeft}px)`;
+  if (!seg.classList.contains("live")) {
+    seg.classList.add("live");
+    requestAnimationFrame(() => requestAnimationFrame(() => seg.classList.add("ready")));
+  }
+}
+const sized = "ResizeObserver" in window ? new ResizeObserver(es => es.forEach(e => slide(e.target))) : null;
 
 export function applyFilter() {
   // filters work only with JavaScript, so they appear only with it (also after the editor re-renders)
@@ -17,23 +32,39 @@ export function applyFilter() {
   if (!items.length) return;
   let shown = 0, entering = 0;
   for (const li of items) {
-    const ok = filter === "all" || (filter === "docs" ? li.dataset.docs === "1" : li.dataset.kind === filter);
+    const ok = (kind === "all" || li.dataset.kind === kind) && (!docs || li.dataset.docs === "1");
     // rows coming back settle in one after another (capped, so the last waits at most ~0.2 s)
     if (ok && li.hidden) { li.classList.remove("fx"); li.style.setProperty("--i", Math.min(entering++, 6)); void li.offsetWidth; li.classList.add("fx"); }
     li.hidden = !ok; if (ok) shown++;
   }
   // the closing "overall reflection" link belongs to the full list only
-  const end = document.querySelector(".closing"); if (end) end.hidden = filter !== "all";
+  const all = kind === "all" && !docs;
+  const end = document.querySelector(".closing"); if (end) end.hidden = !all;
   // hide month headings with nothing left under them
   for (const g of document.querySelectorAll("[data-group]")) g.hidden = !g.querySelector(".entry:not([hidden])");
-  for (const c of document.querySelectorAll(".chip[data-f]")) c.setAttribute("aria-pressed", String(c.dataset.f === filter));
+  for (const c of document.querySelectorAll(".seg [data-f]")) c.setAttribute("aria-pressed", String(c.dataset.f === kind));
+  for (const t of document.querySelectorAll(".tog[data-docs]")) t.setAttribute("aria-pressed", String(docs));
+  for (const s of document.querySelectorAll(".seg")) { slide(s); if (sized && !s._seen) { sized.observe(s); s._seen = true; } }
+  // The line under the filters shows only while a filter is on; with everything showing it repeats
+  // the heading's total, so it stays for screen readers only (it still announces the reset).
   const count = document.getElementById("count");
-  if (count) count.textContent = filter === "all" ? `Showing all ${items.length} reflections` : `Showing ${shown} of ${items.length} reflections${LABEL[filter]}`;
+  if (count) {
+    count.textContent = all ? `Showing all ${items.length} reflections` : `Showing ${shown} of ${items.length}${LABEL[kind]}${docs ? (kind === "all" ? " with attached work" : ", with attached work") : ""}`;
+    count.classList.toggle("sr", all);
+    count.parentElement.classList.toggle("quiet", all);
+    const reset = count.parentElement.querySelector("[data-reset]"); if (reset) reset.hidden = all;
+  }
 }
 applyFilter();
 document.addEventListener("click", e => {
-  const f = e.target.closest(".chip[data-f]");
-  if (f) { filter = f.dataset.f; applyFilter(); }
+  const f = e.target.closest(".seg [data-f]"), t = e.target.closest(".tog[data-docs]"), r = e.target.closest("[data-reset]");
+  if (f) kind = f.dataset.f;
+  else if (t) docs = !docs;
+  else if (r) { kind = "all"; docs = false; }
+  else return;
+  applyFilter();
+  // the reset button hides itself, so hand focus to "All" rather than dropping it on the page
+  if (r) document.querySelector('.seg [data-f="all"]')?.focus();
 });
 
 // Semester dropdown: works without JS (<details>); with JS it also closes on Escape and outside clicks
