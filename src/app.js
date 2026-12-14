@@ -14,10 +14,11 @@ export function applyFilter() {
   for (const el of document.querySelectorAll(".filters[hidden]")) el.hidden = false;
   const items = [...document.querySelectorAll(".entry[data-kind]")];
   if (!items.length) return;
-  let shown = 0;
+  let shown = 0, entering = 0;
   for (const li of items) {
     const ok = filter === "all" || (filter === "docs" ? li.dataset.docs === "1" : li.dataset.kind === filter);
-    if (ok && li.hidden) { li.classList.remove("fx"); void li.offsetWidth; li.classList.add("fx"); }
+    // rows coming back settle in one after another (capped, so the last waits at most ~0.2 s)
+    if (ok && li.hidden) { li.classList.remove("fx"); li.style.setProperty("--i", Math.min(entering++, 6)); void li.offsetWidth; li.classList.add("fx"); }
     li.hidden = !ok; if (ok) shown++;
   }
   // the closing "overall reflection" link belongs to the full list only
