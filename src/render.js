@@ -271,7 +271,7 @@ export function semester(S, c, ctx) {
 <section class="intro" aria-labelledby="h-course">
 <div class="semrow"><a class="up" href="${L.semesters}">${icon("left", "i back")}All semesters</a>${picker(S, c, ctx)}${edBtn(ctx, "course", c.id, "Edit semester")}</div>
 <h1 id="h-course">${esc(c.term)} · ${esc(c.code)}<span class="sub">${esc(c.headline || c.title)}</span></h1>
-<p class="meta">${courseLine(c)}</p>
+${(() => { const m = [c.headline ? c.title : "", c.section ? "Section " + c.section : "", c.instructor].filter(Boolean).map(esc).join(" · "); return m ? `<p class="meta">${m}</p>` : ""; })()}
 ${c.summary ? `<div class="lead">${md(c.summary)}</div>` : ""}
 ${hasOverall ? `<p class="ovl"><a class="more" href="${L.overall(c.id)}">${icon("book")}Read the overall course reflection</a></p>` : ""}
 <nav class="jump" aria-label="On this page"><a href="#h-refl">${plural(all.length, "reflection", "reflections")}</a>${papers.length ? `<a href="#h-documents">${plural(papers.length, "document", "documents")}</a>` : ""}${media.length ? `<a href="#h-media">${media.length} multimedia</a>` : ""}</nav>
@@ -294,11 +294,11 @@ const crumbs = (S, c, ctx, last, back = "") => {
   const sem = ctx.L.course(S, c.id) + back;
   return `<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="${ctx.L.base}">${icon("left", "i back")}Portfolio</a></li><li>${icon("chev")}<a href="${sem}">${esc(c.term)} · ${esc(c.code)}</a></li><li aria-current="page">${icon("chev")}<span>${esc(last)}</span></li></ol></nav>`;
 };
-function sidePocket(S, c, ctx) {
+function sidePocket(S, c, ctx, r) {
   const L = ctx.L, { papers, media } = split(c);
   return `<aside class="pocket" aria-label="This semester">
 <section aria-labelledby="h-sem"><h2 id="h-sem">This semester</h2><ul class="links">
-<li><a href="${L.course(S, c.id)}#h-refl">${icon("book")}All reflections</a></li>
+<li><a href="${L.course(S, c.id)}#${r && groupOf(r) === "beyond" ? GROUPS.beyond.id : "h-refl"}">${icon("book")}All reflections</a></li>
 ${(c.overall || []).length ? `<li><a href="${L.overall(c.id)}">${icon("right")}Overall course reflection</a></li>` : ""}
 ${papers.length ? `<li><a href="${L.documents(c.id)}">${icon("doc")}Documents (${papers.length})</a></li>` : ""}
 ${media.length ? `<li><a href="${L.media(c.id)}">${icon("image")}Multimedia (${media.length})</a></li>` : ""}
@@ -323,7 +323,7 @@ ${head(esc(r.title), sub, ctx, ["refl", r.id])}${shareBtn(ctx)}
 ${(() => { const att = docsOf(c, r); return att.length ? `<section class="attached" aria-labelledby="h-att"><h2 id="h-att">Attached work</h2><ul>${att.map(d => { const u = safeUrl(d.url), t2 = TYPE[d.type] || TYPE.link, k = typeof d.label === "string" && d.label.trim() ? esc(d.label.trim()) : t2[3]; return `<li>${u ? view(ext(u, `${icon(t2[4])}<span>${esc(d.title)}<small>${k}</small></span>${icon("ext", "i go")}`), u, d.title, kindOf(d, t2)) : `<span>${esc(d.title)}</span>`}${edBtn(ctx, "doc", d.id)}</li>`; }).join("")}</ul></section>` : ""; })()}
 <div class="prose">${md(r.body)}</div>
 <nav class="pn" aria-label="Previous and next ${G.name.toLowerCase()} reflection">${p ? pnLink(L.refl(p.id), "Previous", pad(i), p.title) : "<span></span>"}${next}</nav>
-</article>${sidePocket(S, c, ctx)}</div>`;
+</article>${sidePocket(S, c, ctx, r)}</div>`;
 }
 
 export function overall(S, c, ctx) {
