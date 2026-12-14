@@ -78,10 +78,12 @@ button{font:inherit;cursor:pointer}
 .foot .wrap{display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;padding-top:20px;padding-bottom:24px}
 
 /* ---------- home: most important first ---------- */
-.page{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"intro side" "list side";gap:30px 48px;padding-top:26px;padding-bottom:52px;align-items:start}
+.page{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"intro side" "list side";grid-template-rows:auto 1fr;gap:30px 48px;padding-top:26px;padding-bottom:52px;align-items:start}
+/* rows: the intro keeps its own height and any spare height (when the sidebar is taller than a
+   filtered list) goes to the list row, so the filters never jump down the page */
 .intro{grid-area:intro}.contents{grid-area:list}.side{grid-area:side;display:flex;flex-direction:column;gap:16px}
 @media(max-width:900px){
-  .page{grid-template-columns:minmax(0,1fr);gap:26px}
+  .page{grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:26px}
   .side{display:contents}.p-docs{grid-area:docs}.p-more{grid-area:more}
 }
 .semrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
