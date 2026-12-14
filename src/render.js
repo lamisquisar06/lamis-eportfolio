@@ -40,6 +40,7 @@ const P = {
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
   tick: '<path d="m5 12 5 5 9-10"/>',
+  cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',
   clip: '<path d="m20 11-8.2 8.2a5 5 0 0 1-7-7L13 4.4a3.4 3.4 0 0 1 4.8 4.8l-8 8a1.7 1.7 0 0 1-2.4-2.4L15 7.2"/>',
   'md-bold': '<path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/>',
   'md-italic': '<path d="M11 5h7M6 19h7M15 5 9 19"/>',
@@ -69,7 +70,6 @@ const docsOf = (c, r) => (r.docIds || []).map(id => c.documents.find(d => d.id =
 const reflOf = (c, d) => c.reflections.find(r => (r.docIds || []).includes(d.id));
 const KIND_SHORT = { class: "Lecture", speaker: "Speaker", workshop: "Workshop", experiential: "Experiential" };
 const pad = n => String(n).padStart(2, "0");
-const short = (s, n = 150) => { s = String(s || ""); return s.length > n ? s.slice(0, n).replace(/\s+\S*$/, "") + "…" : s; };
 const courseLine = c => [c.term, `${c.code} ${c.title}`.trim(), c.section ? "Section " + c.section : "", c.instructor].filter(Boolean).map(esc).join(" · ");
 
 /* ---------- Markdown (small, safe subset) ----------
@@ -209,11 +209,11 @@ ${list.length ? `<ul class="files">${list.map(d => fileRow(c, d, ctx, true)).joi
 ${ctx.admin ? `<button type="button" class="add" data-act="newdoc" data-id="${key}">+ Add ${sec.add}</button>` : ""}</section>`;
 }
 function entry(c, r, i, ctx) {
-  const f = fmtDate(r.date), att = docsOf(c, r), ex = short(plain(r.body));
+  const f = fmtDate(r.date), att = docsOf(c, r);
   // In the Lectures list the kind goes without saying; Beyond class mixes three kinds, so they're named
   const meta = [groupOf(r) === "beyond" ? esc(KIND_SHORT[r.kind] || "Reflection") : "", f ? `<time datetime="${esc(r.date)}">${f.day} ${f.mon}</time>` : ""].filter(Boolean).join(" · ");
   return `<li class="entry"><a class="row" href="${ctx.L.refl(r.id)}">
-<span class="num" aria-hidden="true">${pad(i + 1)}</span><span class="name">${esc(r.title)}${ex ? `<small class="ex" aria-hidden="true">${esc(ex)}</small>` : ""}</span>
+<span class="num" aria-hidden="true">${pad(i + 1)}</span><span class="name">${esc(r.title)}</span>
 <span class="meta">${meta}${att.length ? `<span class="clip">${icon("clip")}${att.length}<span class="sr"> attached</span></span>` : ""}</span></a>${edBtn(ctx, "refl", r.id)}</li>`;
 }
 const MONTHS_FROM = 13; // group a list by month once it has more reflections than this
@@ -235,8 +235,8 @@ const yearOf = term => { const m = String(term || "").match(/\b(fall|autumn|wint
 const YEARS_FROM = 4; // group the list by academic year once there are more semesters than this
 function semRow(S, k, ctx) {
   const now = S.courses[0] === k;
-  return `<li class="sem-i"><a class="sem" href="${ctx.L.course(S, k.id)}"><span class="sem-term">${esc(k.term)}${now && S.courses.length > 1 ? ` <span class="tag">Current</span>` : ""}</span>
-<span class="sem-name">${esc(`${k.code} ${k.title}`.trim())}${k.headline ? `<small>${esc(k.headline)}</small>` : ""}</span><span class="sem-n">${counts(k)}</span>${icon("right", "i go")}</a>${edBtn(ctx, "course", k.id, "Edit")}</li>`;
+  return `<li class="sem-i"><a class="sem" href="${ctx.L.course(S, k.id)}">${icon("cal", "i ft")}<span class="sem-name">${esc(k.term)} · ${esc(`${k.code} ${k.title}`.trim())}${now && S.courses.length > 1 ? ` <span class="tag">Current</span>` : ""}</span>
+<span class="sem-n">${plural(k.reflections.length, "reflection", "reflections")}</span></a>${edBtn(ctx, "course", k.id, "Edit")}</li>`;
 }
 export function home(S, ctx) {
   const o = S.owner, cs = S.courses || [], li = safeUrl(o.linkedin);
@@ -246,46 +246,47 @@ export function home(S, ctx) {
     cs.forEach(k => { const y = yearOf(k.term); let g = ys.find(x => x.y === y); if (!g) ys.push(g = { y, ks: [] }); g.ks.push(k); });
     list = ys.map(g => `<li class="sem-y"><h3>Academic year ${esc(g.y)}</h3><ol class="sems">${g.ks.map(k => semRow(S, k, ctx)).join("")}</ol></li>`).join("");
   }
-  const first = esc(String(o.name || "").split(" ")[0]);
+  const cv = safeUrl(o.cvUrl);
+  // One reading column, like a page of her notebook: about her, her semesters, how to reach her.
   return `<div class="hm">
-<div class="hm-top">
 ${o.about || ctx.admin ? `<section class="hm-about" aria-labelledby="h-about"><div class="titlerow"><h2 id="h-about">About me</h2>${edBtn(ctx, "profile", "", "Edit")}</div><div class="lead">${o.about ? md(o.about) : `<p class="empty">Nothing here yet.</p>`}</div></section>` : ""}
-${o.email || li ? `<section class="pocket hm-contact" aria-labelledby="h-contact"><h2 id="h-contact">Contact me</h2><ul class="links">
-${o.email ? `<li><a class="mail" href="mailto:${esc(o.email)}">${icon("mail")}<span>${esc(o.email)}</span></a></li>` : ""}
-${li ? `<li>${ext(li, `${icon("link")}<span>LinkedIn</span>`)}</li>` : ""}</ul></section>` : ""}
-</div>
-<section class="hm-sems" aria-labelledby="h-sems"><div class="titlerow"><h2 id="h-sems">Semesters <span class="n">${cs.length}</span></h2>${ctx.admin ? `<button type="button" class="eb" data-act="newcourse">+ Add semester</button>` : ""}</div>
-<p class="meta">Each semester has ${first ? first + "’s" : "the"} reflections, documents and multimedia.</p>
+<section class="hm-sems" aria-labelledby="h-sems"><div class="titlerow"><h2 id="h-sems">Semesters</h2>${ctx.admin ? `<button type="button" class="eb" data-act="newcourse">+ Add semester</button>` : ""}</div>
 ${cs.length ? `<ol class="sems">${list}</ol>` : `<p class="empty">No semesters yet.</p>`}
-</section></div>`;
+</section>
+${o.email || li || cv ? `<section class="hm-contact" aria-labelledby="h-contact"><h2 id="h-contact">Contact me</h2><ul class="links">
+${o.email ? `<li><a class="mail" href="mailto:${esc(o.email)}">${icon("mail")}<span>${esc(o.email)}</span></a></li>` : ""}
+${li ? `<li>${ext(li, `${icon("link")}<span>LinkedIn</span>`)}</li>` : ""}
+${cv ? `<li>${view(ext(cv, `${icon("doc")}<span>CV</span>`), cv, "CV", "Document")}</li>` : ""}</ul></section>` : ""}
+</div>`;
 }
 
 /* ---------- one semester ---------- */
 export function semester(S, c, ctx) {
   const L = ctx.L, all = sorted(c), { papers, media } = split(c);
   const n = { lectures: inGroup(c, "lectures").length, beyond: inGroup(c, "beyond").length };
-  const both = n.lectures && n.beyond, hasOverall = (c.overall || []).length;
-  const tab = g => `<button type="button" role="tab" id="tab-${g}" aria-controls="${GROUPS[g].id}" aria-selected="${g === "lectures"}" tabindex="${g === "lectures" ? 0 : -1}"><span>${GROUPS[g].name}</span><span class="n">${n[g]}</span></button>`;
-  const closing = hasOverall ? `<a class="closing" href="${L.overall(c.id)}">${icon("book")}<span><b>Overall course reflection</b><small>How the whole semester came together</small></span>${icon("right")}</a>` : "";
+  const hasOverall = (c.overall || []).length, drive = safeUrl(c.driveFolder);
+  const meta = [c.headline ? c.title : "", c.section ? "Section " + c.section : "", c.instructor].filter(Boolean).map(esc);
+  if (hasOverall) meta.push(`<a href="${L.overall(c.id)}">Overall reflection</a>`);
+  // One reading column: the two reflection lists, each under its heading, then one box with
+  // the documents and multimedia side by side (stacked on phones).
+  const box = papers.length || media.length || drive || ctx.admin;
   return `<div class="page">
 <section class="intro" aria-labelledby="h-course">
 <div class="semrow"><a class="up" href="${L.semesters}">${icon("left", "i back")}All semesters</a>${picker(S, c, ctx)}${edBtn(ctx, "course", c.id, "Edit semester")}</div>
 <h1 id="h-course">${esc(c.term)} · ${esc(c.code)}<span class="sub">${esc(c.headline || c.title)}</span></h1>
-${(() => { const m = [c.headline ? c.title : "", c.section ? "Section " + c.section : "", c.instructor].filter(Boolean).map(esc).join(" · "); return m ? `<p class="meta">${m}</p>` : ""; })()}
+${meta.length ? `<p class="meta">${meta.join(" · ")}</p>` : ""}
 ${c.summary ? `<div class="lead">${md(c.summary)}</div>` : ""}
-${hasOverall ? `<p class="ovl"><a class="more" href="${L.overall(c.id)}">${icon("book")}Read the overall course reflection</a></p>` : ""}
-<nav class="jump" aria-label="On this page"><a href="#h-refl">${plural(all.length, "reflection", "reflections")}</a>${papers.length ? `<a href="#h-documents">${plural(papers.length, "document", "documents")}</a>` : ""}${media.length ? `<a href="#h-media">${media.length} multimedia</a>` : ""}</nav>
 </section>
 <section class="contents" aria-labelledby="h-refl">
 <div class="titlerow"><h2 id="h-refl">Reflections <span class="n">${all.length}</span></h2>${edBtn(ctx, "newrefl", "", "+ New reflection")}</div>
-${both ? `<div class="rtabs" hidden><div class="seg" role="tablist" aria-label="Reflections"><span class="thumb" aria-hidden="true"></span>${tab("lectures")}${tab("beyond")}</div></div>` : ""}
-${all.length ? (n.lectures || !n.beyond ? series(c, "lectures", ctx) : "") + (n.beyond ? series(c, "beyond", ctx) : "") + closing : `<p class="empty">No reflections yet.</p>`}
+${all.length ? (n.lectures || !n.beyond ? series(c, "lectures", ctx) : "") + (n.beyond ? series(c, "beyond", ctx) : "") : `<p class="empty">No reflections yet.</p>`}
 </section>
-<div class="side">
-${papers.length || ctx.admin ? `<aside class="pocket p-docs" aria-label="Documents">${fileList(c, papers, "documents", ctx)}</aside>` : ""}
-${media.length || ctx.admin ? `<aside class="pocket p-more" aria-label="Multimedia">${fileList(c, media, "media", ctx)}</aside>` : ""}
-${safeUrl(c.driveFolder) ? `<p class="drive">${ext(safeUrl(c.driveFolder), `${icon("folder")}<span>Open the semester’s Google Drive folder</span>`)}</p>` : ""}
-</div></div>`;
+${box ? `<div class="filebox">
+${papers.length || ctx.admin ? `<div class="p-docs">${fileList(c, papers, "documents", ctx)}</div>` : ""}
+${media.length || ctx.admin ? `<div class="p-more">${fileList(c, media, "media", ctx)}</div>` : ""}
+${drive ? `<p class="drive">${ext(drive, `${icon("folder")}<span>Open the semester’s Google Drive folder</span>`)}</p>` : ""}
+</div>` : ""}
+</div>`;
 }
 
 /* ---------- reading pages ---------- */

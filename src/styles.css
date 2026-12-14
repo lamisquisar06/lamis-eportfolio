@@ -77,15 +77,9 @@ button{font:inherit;cursor:pointer}
 .foot{border-top:1px solid var(--rule);color:var(--mute2);font-size:14px}
 .foot .wrap{display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;padding-top:20px;padding-bottom:24px}
 
-/* ---------- home: most important first ---------- */
-.page{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"intro side" "list side";grid-template-rows:auto 1fr;gap:30px 48px;padding-top:26px;padding-bottom:52px;align-items:start}
-/* rows: the intro keeps its own height and any spare height (when the sidebar is taller than a
-   filtered list) goes to the list row, so the filters never jump down the page */
-.intro{grid-area:intro}.contents{grid-area:list}.side{grid-area:side;display:flex;flex-direction:column;gap:16px}
-@media(max-width:900px){
-  .page{grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:26px}
-  .side{display:contents}.p-docs{grid-area:docs}.p-more{grid-area:more}
-}
+/* ---------- page layout ---------- */
+/* One reading column on every page of the portfolio: simple, like a page of her notebook */
+.page,.hm{max-width:820px;margin-inline:auto;padding-top:34px;padding-bottom:60px;display:grid;gap:44px}
 .semrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
 .semrow:empty{display:none}
 .intro>h2{font-size:clamp(26px,3vw,33px);max-width:26ch}
@@ -101,61 +95,36 @@ button{font:inherit;cursor:pointer}
 .intro>h1 .sub{display:block;margin-top:8px;font-size:.72em;color:var(--ink2)}
 .drive{margin:2px 4px 0}
 .drive a{display:inline-flex;gap:10px;align-items:center;min-height:44px;font-weight:600;font-size:15px}
-.jump{display:none}
-@media(max-width:900px){
-  .page{grid-template-areas:"intro" "list" "docs" "more"}
-  .jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-  .jump a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--rule2);background:var(--card);font-size:14.5px;font-weight:600;text-decoration:none}
-}
-.closing{display:flex;align-items:center;gap:14px;margin-top:14px;padding:14px 18px;border-radius:var(--r);background:var(--soft);text-decoration:none;color:var(--ink)}
-.closing:hover{background:var(--hover)}
-.closing span{flex:1}.closing b{display:block;font-weight:700}.closing small{color:var(--mute);font-size:14px}
-.closing .i{color:var(--m)}
 .month{margin-top:18px}
 .month>h4{font-family:var(--sans);font-size:14px;font-weight:700;color:var(--m);margin:0 0 4px}
 .contents>.titlerow h2{font-size:26px}
 .titlerow h2 .n,.pocket h2 .n{font-family:var(--sans);font-size:14px;font-weight:600;color:var(--mute2);margin-left:6px}
 
-.rtabs{margin-top:14px}
-.ph{font-size:21px;margin:26px 0 0}
+.ph{font-size:21px;margin:36px 0 0}
 .panel:first-of-type .ph{margin-top:14px}
-.tabbed .ph{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
 .ph .n{font-family:var(--sans);font-size:14px;font-weight:600;color:var(--mute2);margin-left:6px}
 .panel:focus-visible{outline-offset:6px}
 
 /* ---------- portfolio home: about, contact, then every semester ---------- */
-.hm{padding-top:30px;padding-bottom:56px;display:grid;gap:40px}
-.hm-top{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px 48px;align-items:start}
-.hm-top>:only-child{grid-column:1/-1}
-@media(max-width:900px){.hm-top{grid-template-columns:minmax(0,1fr)}}
 .hm h2{font-size:clamp(24px,2.6vw,28px)}
-.hm-about .lead{margin-top:10px;max-width:60ch}
-.hm-contact{padding-bottom:12px}
-.hm-contact h2{font-size:21px}
-.hm-contact .links a,.hm-contact .mail{font-size:15.5px}
-.hm-sems>.meta{margin-top:4px}
-.sems{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:12px}
-.sem-i{position:relative}
-.sem{display:grid;grid-template-columns:10.5em minmax(0,1fr) auto 18px;gap:4px 24px;align-items:center;padding:18px 20px;border:1px solid var(--rule2);border-radius:var(--r);background:var(--card);color:var(--ink);text-decoration:none;transition:border-color .15s,background .15s}
-@media(hover:hover){.sem:hover{border-color:var(--m);background:var(--hover)}.sem:hover .sem-name{color:var(--m)}}
-.sem:focus-visible{background:var(--hover)}
-.sem-term{font-family:var(--serif);font-size:21px;line-height:1.2;color:var(--m)}
-.sem-name{font-weight:600;font-size:16.5px;line-height:1.35}
-.sem-name small{display:block;margin-top:3px;font-weight:400;font-size:14.5px;color:var(--mute)}
-.sem-n{font-size:13.5px;font-weight:600;color:var(--mute2);text-align:right}
-.sem .go{width:18px;height:18px;color:var(--m)}
-.tag{display:inline-block;vertical-align:middle;margin-left:6px;padding:2px 9px;border-radius:999px;background:var(--soft);font-family:var(--sans);font-size:12.5px;font-weight:700;color:var(--m2);letter-spacing:.01em}
-@media(max-width:760px){
-  .sem{grid-template-columns:minmax(0,1fr) 18px;padding:16px 16px 16px 18px}
-  .sem-term,.sem-name,.sem-n{grid-column:1}.sem .go{grid-column:2;grid-row:1/4}
-  .sem-n{text-align:left;margin-top:4px}
-}
+.hm-about .lead{margin-top:10px}
+/* semesters and contact: plain lines, an icon, the words, one quiet fact at the end */
+.sems{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid var(--rule)}
+.sem-i{position:relative;border-bottom:1px solid var(--rule)}
+.sem{display:flex;align-items:center;gap:14px;min-height:56px;margin-inline:-8px;padding:10px 12px 10px 8px;border-radius:8px;color:var(--ink);text-decoration:none;transition:background .15s}
+.sem .ft{flex:none;width:22px;height:22px;color:var(--m)}
+@media(hover:hover){.sem:hover{background:var(--soft)}.sem:hover .sem-name{color:var(--m)}}
+.sem:focus-visible,.sem:active{background:var(--soft)}
+.sem-name{flex:1;font-weight:600;font-size:17px;line-height:1.35}
+.sem-n{font-size:14px;font-weight:600;color:var(--mute2);white-space:nowrap}
+@media(max-width:600px){.sem{flex-wrap:wrap;column-gap:12px;row-gap:0}.sem-n{flex-basis:100%;padding-left:34px}}
+.hm-contact .links{margin-top:10px}
 .sem-y{list-style:none}
 .sem-y+.sem-y{margin-top:14px}
 .sem-y>h3{font-family:var(--sans);font-size:14px;font-weight:700;color:var(--m);margin:0 0 8px}
 .sem-y>.sems{margin-top:0}
 body.admin .sem{padding-right:84px}
-.sem-i .eb{position:absolute;right:46px;top:16px}
+.sem-i .eb{position:absolute;right:4px;top:6px}
 
 /* ---------- pictures: a peek in the Multimedia list, and the full grid on its own page ---------- */
 .frow.pics{flex-wrap:wrap}
@@ -237,17 +206,6 @@ html[data-ts="3"]{--ts:1.25}
 
 /* ---------- contents + pocket ---------- */
 
-/* Reflection tabs (Lectures / Beyond class): a segmented control with a sliding highlight. 44px+ tap targets. */
-.seg{position:relative;display:inline-grid;grid-auto-flow:column;padding:3px;border-radius:999px;background:var(--soft);border:1px solid var(--rule2)}
-.seg button{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:none;color:var(--ink2);font-size:15px;font-weight:600;white-space:nowrap}
-.seg button[aria-selected=true]{background:var(--m);color:var(--on-m)}
-.seg.live button[aria-selected=true]{background:none}
-.seg .thumb{position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:999px;background:var(--m);box-shadow:0 1px 3px rgba(79,11,31,.22);opacity:0;pointer-events:none}
-.seg.live .thumb{opacity:1}
-.seg .n{margin-left:8px;font-size:13px;color:var(--mute2);font-variant-numeric:tabular-nums}
-.seg [aria-selected=true] .n{color:var(--on-m);opacity:.85}
-@media(hover:hover){.seg button:not([aria-selected=true]):hover{color:var(--m)}}
-@media(max-width:520px){.seg{display:grid;width:100%;grid-auto-columns:minmax(0,1fr)}.seg button{padding:0 8px}.seg .n{margin-left:6px}.sm-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 .toc{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--rule)}
 .toc>li{position:relative;border-bottom:1px solid var(--rule)}
 .row{display:grid;grid-template-columns:2.6em minmax(0,1fr) auto;gap:2px 14px;align-items:baseline;margin-inline:-8px;padding:13px 14px 13px 12px;color:var(--ink);text-decoration:none;border-radius:8px;transition:background .15s,color .15s}
@@ -267,6 +225,10 @@ html[data-ts="3"]{--ts:1.25}
 .pocket{background:var(--card);border:1px solid var(--rule2);border-radius:var(--r);padding:18px 20px 10px;display:flex;flex-direction:column}
 .pocket>section+section{border-top:1px solid var(--rule);margin-top:14px;padding-top:14px}
 .pocket h2,.filebox h2{font-size:21px;margin-bottom:4px}
+/* documents and multimedia: one light box, side by side, under the reflections */
+.filebox{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 40px;padding:24px 28px 14px;background:var(--card);border:1px solid var(--rule2);border-radius:var(--r)}
+.filebox .drive{grid-column:1/-1;margin:4px 0 0;border-top:1px solid var(--rule);padding-top:6px}
+@media(max-width:700px){.filebox{grid-template-columns:minmax(0,1fr);gap:18px;padding:20px 18px 10px}}
 .small-prose{font-size:15px;line-height:1.55;color:var(--mute)}.small-prose p{margin:0 0 .6em}
 .files{list-style:none;margin:0;padding:0}
 .frow{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--rule)}
@@ -477,9 +439,9 @@ dialog.drawer.leaving::backdrop{animation:bd-out .22s linear forwards}
    Body copy stays at 17px+; secondary lines (dates, file types, counts, captions) step up to 14–16px,
    since a phone is held farther from tiny type than a laptop screen is. */
 @media(max-width:600px){
-  .head span,.brand small,.menu small,.file small,.pn small,.attached small,.seg .n{font-size:14px}
-  .row .meta,.month>h4,.titlerow h2 .n,.pocket h2 .n,.foot,.closing small{font-size:15px}
-  .meta,.crumbs ol,.semrow .up,.jump a,.picker summary,.file small.blurb,.seg button,.sem-n,.sem-name small{font-size:15.5px}
+  .head span,.brand small,.menu small,.file small,.pn small,.attached small{font-size:14px}
+  .row .meta,.month>h4,.titlerow h2 .n,.pocket h2 .n,.foot{font-size:15px}
+  .meta,.crumbs ol,.semrow .up,.picker summary,.file small.blurb,.sem-n,.sem-name small{font-size:15.5px}
   .ex,.file .t,.attached a,.links a,.mail,.more,.drive a,.pn a,.btn,.menu b,.empty,.small-prose{font-size:16px}
   .name{font-size:17.5px}
   .prose{--read:1.125rem}
@@ -512,11 +474,8 @@ dialog.drawer.leaving::backdrop{animation:bd-out .22s linear forwards}
 .picker[open] .menu{animation:drop .18s cubic-bezier(.16,1,.3,1)}
 @keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .entry.fx{animation:fadein .28s cubic-bezier(.16,1,.3,1) calc(var(--i,0) * 35ms) both}
-.seg button{transition:color .2s}
-.seg.ready .thumb{transition:transform .28s cubic-bezier(.2,.8,.2,1),width .28s cubic-bezier(.2,.8,.2,1)}
-.seg button:active{transform:scale(.97)}
 /* arrows lean toward where the link goes */
-.btn .i,.file .go,.sem .go,.attached .go,.more [data-i=right],.closing [data-i=right],.pn .i,.links .i,.menu .all .i,.crumbs .back,.semrow .up .back{transition:transform .18s cubic-bezier(.16,1,.3,1)}
+.btn .i,.file .go,.sem .go,.attached .go,.more [data-i=right],.pn .i,.links .i,.menu .all .i,.crumbs .back,.semrow .up .back{transition:transform .18s cubic-bezier(.16,1,.3,1)}
 a:is(:hover,:focus-visible)>[data-i=ext],a:is(:hover,:focus-visible) .go{transform:translate(2px,-2px)}
 a:is(:hover,:focus-visible)>[data-i=right]{transform:translateX(3px)}
 a:is(:hover,:focus-visible)>[data-i=left]{transform:translateX(-3px)}
@@ -538,9 +497,9 @@ a:is(:hover,:focus-visible)>[data-i=left]{transform:translateX(-3px)}
   .banner:not(.compact) .sky .sun{animation:glow .6s ease-out both}   /* no movement; a gentle brighten stays */
   .picker[open] .menu,.entry.fx{animation-name:fade;animation-delay:0s}
   @keyframes fade{from{opacity:0}to{opacity:1}}
-  .picker .cv,.seg button,.seg .thumb,.btn .i,.sem .go,.gal img,.file .go,.attached .go,.more [data-i=right],.closing [data-i=right],.pn .i,.links .i,.menu .all .i,.crumbs .back{transition:none}
+  .picker .cv,.btn .i,.sem .go,.gal img,.file .go,.attached .go,.more [data-i=right],.pn .i,.links .i,.menu .all .i,.crumbs .back{transition:none}
   a:is(:hover,:focus-visible)>[data-i],a:is(:hover,:focus-visible) .go{transform:none}
-  .seg button:active,.dw-pv:hover{transform:none}
+  .dw-pv:hover{transform:none}
   .dw-pv{transition:none}
   @view-transition{navigation:none}
 }
@@ -550,11 +509,11 @@ a:is(:hover,:focus-visible)>[data-i=left]{transform:translateX(-3px)}
   html,body{background:var(--card)}
   .frame{border:0;box-shadow:none;margin:0;max-width:none}
   .banner.compact{position:static}
-  .sky,.pin,.acts,.pshare,.picker,.rtabs,.semrow .up,.jump,.pn,.side,.pocket,#abar,.skip,.eb,.add,.crumbs .back{display:none!important}
+  .sky,.pin,.acts,.pshare,.picker,.semrow .up,.pn,.filebox,#abar,.skip,.eb,.add,.crumbs .back{display:none!important}
   .banner{background:none;border:0}.hero{padding:0 0 12px}
   .page,.read{display:block;padding:0}
   .prose{max-width:none;font-size:12pt}
   .prose a[href^="http"]::after,.attached a::after{content:" (" attr(href) ")";font-size:9pt;color:var(--mute);word-break:break-all}
   .row,.sem,.gal li{break-inside:avoid}
-  .panel[hidden]{display:block!important}.tabbed .ph{position:static;width:auto;height:auto;clip:auto;margin-top:18px}
+  
 }
