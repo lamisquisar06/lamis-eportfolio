@@ -180,7 +180,7 @@ function fileRow(c, d, ctx, withSource = false) {
   const u = safeUrl(d.url), t = TYPE[d.type] || TYPE.link, src = withSource ? reflOf(c, d) : null;
   const kind = typeof d.label === "string" && d.label.trim() ? esc(d.label.trim()) : t[3];
   const meta = [kind, src ? `From “${esc(src.title)}”` : ""].filter(Boolean).join(" · ");
-  const inner = `${icon(t[4], "i ft")}<span class="t">${esc(d.title)}<small>${meta}</small>${withSource && d.blurb ? `<small class="blurb">${esc(d.blurb)}</small>` : ""}</span>`;
+  const inner = `${icon(t[4], "i ft")}<span class="t">${esc(d.title)}<small>${meta}</small></span>`;
   return `<li class="frow">${u ? view(`<a class="file" href="${esc(u)}" target="_blank" rel="noopener">${inner}${icon("ext", "i go")}${NEWTAB}</a>`, u, d.title, kindOf(d, t)) : `<span class="file">${inner}</span>`}${edBtn(ctx, "doc", d.id)}</li>`;
 }
 export const SECTION = { documents: { name: "Documents", noun: ["document", "documents"], add: "document or link" }, media: { name: "Multimedia", noun: ["multimedia item", "multimedia items"], add: "photo, audio or video" } };
@@ -265,7 +265,7 @@ ${hasOverall ? `<p class="ovl"><a class="more" href="${L.overall(c.id)}">${icon(
 </section>
 <section class="contents" aria-labelledby="h-refl">
 <div class="titlerow"><h2 id="h-refl">Reflections <span class="n">${all.length}</span></h2>${edBtn(ctx, "newrefl", "", "+ New reflection")}</div>
-${both ? `<div class="tabs" hidden><div class="seg" role="tablist" aria-label="Reflections"><span class="thumb" aria-hidden="true"></span>${tab("lectures")}${tab("beyond")}</div></div>` : ""}
+${both ? `<div class="rtabs" hidden><div class="seg" role="tablist" aria-label="Reflections"><span class="thumb" aria-hidden="true"></span>${tab("lectures")}${tab("beyond")}</div></div>` : ""}
 ${all.length ? (n.lectures || !n.beyond ? series(c, "lectures", ctx) : "") + (n.beyond ? series(c, "beyond", ctx) : "") + closing : `<p class="empty">No reflections yet.</p>`}
 </section>
 <div class="side">

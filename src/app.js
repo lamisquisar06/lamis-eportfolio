@@ -31,7 +31,7 @@ function slide(seg) {
 const sized = "ResizeObserver" in window ? new ResizeObserver(es => es.forEach(e => slide(e.target))) : null;
 
 function show(g, { focus = false, remember = false } = {}) {
-  const tabs = [...document.querySelectorAll('.tabs [role="tab"]')];
+  const tabs = [...document.querySelectorAll('.rtabs [role="tab"]')];
   if (!tabs.length) return;
   tab = g;
   for (const t of tabs) {
@@ -45,13 +45,13 @@ function show(g, { focus = false, remember = false } = {}) {
     if (on && p.hidden) p.querySelectorAll(".entry").forEach((li, i) => { li.classList.remove("fx"); li.style.setProperty("--i", Math.min(i, 6)); void li.offsetWidth; li.classList.add("fx"); });
     p.hidden = !on;
   }
-  for (const s of document.querySelectorAll(".tabs .seg")) { slide(s); if (sized && !s._seen) { sized.observe(s); s._seen = true; } }
+  for (const s of document.querySelectorAll(".rtabs .seg")) { slide(s); if (sized && !s._seen) { sized.observe(s); s._seen = true; } }
   if (remember) history.replaceState(history.state, "", location.pathname + location.search + (g === "lectures" ? "" : "#" + document.querySelector(`.panel[data-tab="${g}"]`).id));
 }
 
 // Also run by the editor after it re-renders the page
 export function applyFilter() {
-  const wrap = document.querySelector(".tabs[hidden]"), ps = panels();
+  const wrap = document.querySelector(".rtabs[hidden]"), ps = panels();
   if (!wrap || ps.length < 2) return;
   wrap.hidden = false;
   document.querySelector(".contents")?.classList.add("tabbed");
@@ -63,12 +63,12 @@ export function applyFilter() {
 }
 applyFilter();
 document.addEventListener("click", e => {
-  const t = e.target.closest('.tabs [role="tab"]');
+  const t = e.target.closest('.rtabs [role="tab"]');
   if (!t) return;
   show(document.getElementById(t.getAttribute("aria-controls")).dataset.tab, { remember: true });
 });
 document.addEventListener("keydown", e => {
-  const t = e.target.closest?.('.tabs [role="tab"]');
+  const t = e.target.closest?.('.rtabs [role="tab"]');
   if (!t) return;
   const tabs = [...t.parentElement.querySelectorAll('[role="tab"]')], i = tabs.indexOf(t);
   const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];

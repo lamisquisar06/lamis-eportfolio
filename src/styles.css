@@ -116,7 +116,7 @@ button{font:inherit;cursor:pointer}
 .contents>.titlerow h2{font-size:26px}
 .titlerow h2 .n,.pocket h2 .n{font-family:var(--sans);font-size:14px;font-weight:600;color:var(--mute2);margin-left:6px}
 
-.tabs{margin-top:14px}
+.rtabs{margin-top:14px}
 .ph{font-size:21px;margin:26px 0 0}
 .panel:first-of-type .ph{margin-top:14px}
 .tabbed .ph{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
@@ -524,7 +524,7 @@ a:is(:hover,:focus-visible)>[data-i=left]{transform:translateX(-3px)}
   html,body{background:var(--card)}
   .frame{border:0;box-shadow:none;margin:0;max-width:none}
   .banner.compact{position:static}
-  .sky,.pin,.acts,.pshare,.picker,.tabs,.semrow .up,.jump,.pn,.side,.pocket,#abar,.skip,.eb,.add,.crumbs .back{display:none!important}
+  .sky,.pin,.acts,.pshare,.picker,.rtabs,.semrow .up,.jump,.pn,.side,.pocket,#abar,.skip,.eb,.add,.crumbs .back{display:none!important}
   .banner{background:none;border:0}.hero{padding:0 0 12px}
   .page,.read{display:block;padding:0}
   .prose{max-width:none;font-size:12pt}
