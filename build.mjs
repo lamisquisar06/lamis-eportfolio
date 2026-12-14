@@ -11,10 +11,15 @@ const ENV = process.env;
 const BASE = (ENV.BASE_PATH || "/").replace(/\/?$/, "/");
 const SITE = (ENV.SITE_URL || "").replace(/\/$/, "");
 // Absolute addresses for link previews (WhatsApp, LinkedIn, iMessage, Slack...). They need a full URL.
-// SITE_URL wins; otherwise Netlify's own build variables: URL (the live site) for production and
-// DEPLOY_PRIME_URL for previews, so a preview's card shows the preview's own image.
-const LIVE = SITE || (ENV.URL || "").replace(/\/$/, "");
-const HERE = (ENV.CONTEXT && ENV.CONTEXT !== "production" && ENV.DEPLOY_PRIME_URL ? ENV.DEPLOY_PRIME_URL : LIVE).replace(/\/$/, "");
+// SITE_URL wins; otherwise the host's own build variables, so a preview's card shows the preview's own image.
+// Netlify: URL (the live site) and DEPLOY_PRIME_URL (this preview), with CONTEXT.
+// Vercel: VERCEL_PROJECT_PRODUCTION_URL and VERCEL_BRANCH_URL / VERCEL_URL, with VERCEL_ENV (hosts, no https://).
+const https = (h) => (h ? (/^https?:\/\//.test(h) ? h : "https://" + h) : "");
+const LIVE = (SITE || ENV.URL || https(ENV.VERCEL_PROJECT_PRODUCTION_URL)).replace(/\/$/, "");
+const PREVIEW =
+  ENV.CONTEXT && ENV.CONTEXT !== "production" ? ENV.DEPLOY_PRIME_URL :
+  ENV.VERCEL_ENV && ENV.VERCEL_ENV !== "production" ? https(ENV.VERCEL_BRANCH_URL || ENV.VERCEL_URL) : "";
+const HERE = (PREVIEW || LIVE).replace(/\/$/, "");
 const OUT = "dist";
 const L = R.links(BASE);
 const KEY = ENV.SUPABASE_PUBLISHABLE_KEY || ENV.SUPABASE_ANON_KEY || "";
