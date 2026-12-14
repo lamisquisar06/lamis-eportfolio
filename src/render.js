@@ -56,7 +56,11 @@ const NEWTAB = '<span class="sr"> (opens in a new tab)</span>';
 // Marks a link that opens in the drawer (a quick look) when JavaScript runs; it stays a plain new-tab link otherwise.
 // Google Drive and Docs links can open in the quick-look drawer (viewer.js); anything else
 // stays an ordinary new-tab link. Without JavaScript these are plain new-tab links too.
-const viewable = u => /^https:\/\/(drive|docs)\.google\.com\//.test(u || "");
+// Folders are left out: Google's folder view inside a frame sends visitors who are signed in to
+// Google through its sign-in pages, which a frame may not show ("This content is blocked").
+// A folder link opens Google Drive itself in a new tab, which works for everyone.
+const isFolder = u => /^https:\/\/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\//.test(u || "");
+const viewable = u => /^https:\/\/(drive|docs)\.google\.com\//.test(u || "") && !isFolder(u);
 const view = (a, u, title, kind) => viewable(u) ? a.replace("<a ", `<a data-view data-title="${esc(title)}" data-kind="${esc(kind)}" `) : a;
 const kindOf = (d, t) => typeof d.label === "string" && d.label.trim() ? d.label.trim() : t[3];
 const ext = (u, inner, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${esc(u)}" target="_blank" rel="noopener">${inner}${NEWTAB}</a>`;
