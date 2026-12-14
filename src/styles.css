@@ -157,6 +157,20 @@ button{font:inherit;cursor:pointer}
 body.admin .sem{padding-right:84px}
 .sem-i .eb{position:absolute;right:46px;top:16px}
 
+/* ---------- pictures: a peek in the Multimedia list, and the full grid on its own page ---------- */
+.frow.pics{flex-wrap:wrap}
+.peek{flex-basis:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 12px;text-decoration:none}
+.pk{position:relative;display:block;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--soft)}
+.pk img,.gal img{display:block;width:100%;height:100%;object-fit:cover}
+.pk b{position:absolute;inset:0;display:grid;place-items:center;background:rgba(44,24,18,.55);color:#fff;font-size:15px;font-weight:700}
+@media(hover:hover){.peek:hover .pk img{opacity:.88}}
+.gal{list-style:none;margin:22px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,180px),1fr));gap:10px}
+.gal a{display:block;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--soft)}
+.gal img{transition:transform .3s cubic-bezier(.16,1,.3,1)}
+@media(hover:hover){.gal a:hover img{transform:scale(1.03)}}
+.doc-body>.lead{margin-top:12px}
+.doc-body>.drive{margin:18px 0 0}
+
 /* ---------- semester dropdown ---------- */
 .picker{position:relative}
 .picker summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--rule2);background:var(--card);font-size:14.5px;font-weight:700;color:var(--m2);cursor:pointer;list-style:none}
@@ -513,7 +527,7 @@ a:is(:hover,:focus-visible)>[data-i=left]{transform:translateX(-3px)}
   .banner:not(.compact) .sky .sun{animation:glow .6s ease-out both}   /* no movement; a gentle brighten stays */
   .picker[open] .menu,.entry.fx{animation-name:fade;animation-delay:0s}
   @keyframes fade{from{opacity:0}to{opacity:1}}
-  .picker .cv,.seg button,.seg .thumb,.btn .i,.sem .go,.file .go,.attached .go,.more [data-i=right],.closing [data-i=right],.pn .i,.links .i,.menu .all .i,.crumbs .back{transition:none}
+  .picker .cv,.seg button,.seg .thumb,.btn .i,.sem .go,.gal img,.file .go,.attached .go,.more [data-i=right],.closing [data-i=right],.pn .i,.links .i,.menu .all .i,.crumbs .back{transition:none}
   a:is(:hover,:focus-visible)>[data-i],a:is(:hover,:focus-visible) .go{transform:none}
   .seg button:active{transform:none}
   @view-transition{navigation:none}
@@ -529,6 +543,6 @@ a:is(:hover,:focus-visible)>[data-i=left]{transform:translateX(-3px)}
   .page,.read{display:block;padding:0}
   .prose{max-width:none;font-size:12pt}
   .prose a[href^="http"]::after,.attached a::after{content:" (" attr(href) ")";font-size:9pt;color:var(--mute);word-break:break-all}
-  .row,.sem{break-inside:avoid}
+  .row,.sem,.gal li{break-inside:avoid}
   .panel[hidden]{display:block!important}.tabbed .ph{position:static;width:auto;height:auto;clip:auto;margin-top:18px}
 }

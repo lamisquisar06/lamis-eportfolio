@@ -176,7 +176,20 @@ function picker(S, c, ctx) {
 }
 
 /* ---------- pieces ---------- */
+// Pictures: build.mjs lists the image files of a shared Drive folder (d.images: [{ id, name }]).
+// Photos load from Google's image server at the size shown; each opens a preview in the drawer.
+const photo = (id, w) => `https://lh3.googleusercontent.com/d/${encodeURIComponent(id)}=w${w}`;
+const fileOf = id => `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;
+const hasPics = d => Array.isArray(d.images) && d.images.length > 0;
+function peek(c, d, ctx) {
+  const pics = d.images, show = pics.slice(0, 4), more = pics.length - show.length;
+  return `<a class="peek" href="${ctx.L.gallery(c.id, d.id)}" tabindex="-1" aria-hidden="true">${show.map((p, i) => `<span class="pk"><img src="${esc(photo(p.id, 240))}" alt="" loading="lazy" decoding="async" width="120" height="120">${i === show.length - 1 && more > 0 ? `<b>+${more}</b>` : ""}</span>`).join("")}</a>`;
+}
 function fileRow(c, d, ctx, withSource = false) {
+  if (hasPics(d)) {
+    const src = withSource ? reflOf(c, d) : null, meta = [`${d.images.length} photo${d.images.length === 1 ? "" : "s"}`, src ? `From “${esc(src.title)}”` : ""].filter(Boolean).join(" · ");
+    return `<li class="frow pics"><a class="file" href="${ctx.L.gallery(c.id, d.id)}">${icon("image", "i ft")}<span class="t">${esc(d.title)}<small>${meta}</small></span>${icon("right", "i go")}</a>${edBtn(ctx, "doc", d.id)}${peek(c, d, ctx)}</li>`;
+  }
   const u = safeUrl(d.url), t = TYPE[d.type] || TYPE.link, src = withSource ? reflOf(c, d) : null;
   const kind = typeof d.label === "string" && d.label.trim() ? esc(d.label.trim()) : t[3];
   const meta = [kind, src ? `From “${esc(src.title)}”` : ""].filter(Boolean).join(" · ");
@@ -321,6 +334,15 @@ ${head("Overall course reflection", courseLine(c), ctx, ["course", c.id])}${shar
 </article>${sidePocket(S, c, ctx)}</div>`;
 }
 
+export function gallery(S, c, d, ctx) {
+  const pics = hasPics(d) ? d.images : [], u = safeUrl(d.url), n = pics.length;
+  const grid = n ? `<ul class="gal">${pics.map((p, i) => `<li>${view(`<a href="${esc(fileOf(p.id))}" target="_blank" rel="noopener"><img src="${esc(photo(p.id, 480))}" alt="Photo ${i + 1} of ${n}" loading="${i < 8 ? "eager" : "lazy"}" decoding="async" width="240" height="240">${NEWTAB}</a>`, fileOf(p.id), `${d.title} · photo ${i + 1} of ${n}`, "Photo")}</li>`).join("")}</ul>` : `<p class="empty">The photos couldn't be listed here.</p>`;
+  return `<div class="read wide">${crumbs(S, c, ctx, d.title, "#h-media")}<div class="doc-body">${head(esc(d.title), [n ? `${n} photo${n === 1 ? "" : "s"}` : "", `${esc(c.term)} · ${esc(c.code)}`].filter(Boolean).join(" · "), ctx, ["doc", d.id])}
+${d.blurb ? `<p class="lead">${esc(d.blurb)}</p>` : ""}${grid}
+${u ? `<p class="drive">${ext(u, `${icon("folder")}<span>Open the folder in Google Drive</span>`)}</p>` : ""}
+<nav class="pn" aria-label="Back to the semester">${pnLink(ctx.L.media(c.id), "Back to", "", `${c.term} · ${c.code}`)}<span></span></nav></div></div>`;
+}
+
 export function notFound(S, ctx) {
   const c = S.courses?.[0], recent = c ? sorted(c).slice(-3).reverse() : [];
   return `<div class="read wide"><div class="doc-body">${head("Page not found", "This page may have moved or been renamed. Here's where to go instead:", ctx)}
@@ -337,10 +359,11 @@ export function renderMain(S, r, ctx) {
   if (r.view === "course") return semester(S, r.course, ctx);
   if (r.view === "detail") return detail(S, r.course, r.refl, ctx);
   if (r.view === "overall") return overall(S, r.course, ctx);
+  if (r.view === "gallery") return gallery(S, r.course, r.doc, ctx);
   if (r.view === "admin") return adminShell(ctx);
   return notFound(S, ctx);
 }
 export function pageTitle(S, r) {
-  const t = { detail: r.refl?.title, overall: r.course && `Overall reflection · ${r.course.term}`, course: r.course && `${r.course.term} · ${r.course.code}`, admin: "Owner sign-in", "404": "Page not found" }[r.view] || "";
+  const t = { detail: r.refl?.title, overall: r.course && `Overall reflection · ${r.course.term}`, gallery: r.doc && `${r.doc.title} · ${r.course.term}`, course: r.course && `${r.course.term} · ${r.course.code}`, admin: "Owner sign-in", "404": "Page not found" }[r.view] || "";
   return (t ? t + " · " : "") + S.owner.name + " · Honors E-Portfolio";
 }

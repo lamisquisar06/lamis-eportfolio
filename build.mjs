@@ -43,7 +43,7 @@ const jsonForScript = o => JSON.stringify(o).replace(/</g, "\\u003c");
 
 function shell(S, r, path, updatedAt) {
   const ctx = { L, admin: false, view: r.view, course: r.course };
-  const desc = r.view === "detail" ? clip(R.plain(r.refl.body)) : r.view === "overall" ? clip(R.plain(r.course.overall)) : r.view === "course" ? clip(R.plain(r.course.summary) || `Reflections, documents and multimedia from ${r.course.term} ${r.course.code}.`) : clip(R.plain(S.owner.about));
+  const desc = r.view === "detail" ? clip(R.plain(r.refl.body)) : r.view === "overall" ? clip(R.plain(r.course.overall)) : r.view === "gallery" ? clip(r.doc.blurb || `Photos from ${r.course.term} ${r.course.code}.`) : r.view === "course" ? clip(R.plain(r.course.summary) || `Reflections, documents and multimedia from ${r.course.term} ${r.course.code}.`) : clip(R.plain(S.owner.about));
   const canon = LIVE ? LIVE + path : "";
   const ogImg = HERE ? `${HERE}${BASE}assets/og-card.png` : "";
   const cfg = { supabaseUrl: ENV.SUPABASE_URL || "", publishableKey: KEY, base: BASE };
@@ -148,6 +148,32 @@ async function bundleFiles(content) {
   return JSON.parse(raw, (k, v) => (typeof v === "string" && map[v] ? map[v] : v));
 }
 const S = await bundleFiles(loaded.content);
+
+// ---- Pictures ---------------------------------------------------------------------
+// A Multimedia item that links a shared Google Drive folder gets an on-site gallery of the
+// folder's pictures only (no audio, video or documents). Drive's public folder page lists the
+// files, so no API key is needed. Anything that goes wrong only leaves the plain folder link,
+// it never stops the build.
+const IMG = /\.(jpe?g|png|gif|webp|avif|heic|heif)$/i;
+const unhtml = t => t.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&#39;|&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim();
+async function listPictures(folderId) {
+  const res = await fetch(`https://drive.google.com/embeddedfolderview?id=${encodeURIComponent(folderId)}`, { signal: AbortSignal.timeout(15000) });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const html = await res.text(), seen = new Set(), out = [];
+  for (const m of html.matchAll(/<a\b[^>]*href="https:\/\/drive\.google\.com\/file\/d\/([\w-]{10,})\/view[^"]*"[^>]*>([\s\S]*?)<\/a>/g)) {
+    const id = m[1], name = unhtml(m[2]);
+    if (seen.has(id) || !IMG.test(name)) continue;
+    seen.add(id); out.push({ id, name });
+  }
+  // 1, 2, … 10 rather than 1, 10, 11, … 2
+  return out.sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
+}
+for (const c of S.courses) for (const d of c.documents) {
+  const m = d.section === "media" && String(d.url || "").match(/^https:\/\/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/([\w-]+)/);
+  if (!m) continue;
+  try { d.images = await listPictures(m[1]); console.log(`${d.title}: ${d.images.length} picture(s)`); }
+  catch (e) { console.warn(`Couldn't list the pictures in "${d.title}" (${e.message}); it stays a link to the folder.`); }
+}
 const pages = [];
 // Admin page is excluded from the sitemap and marked noindex.
 const page = async (rel, r, path) => { await put(rel, shell(S, r, path, updatedAt)); if (r.view !== "404") pages.push(path); };
@@ -157,6 +183,7 @@ for (const c of S.courses) {
   const sem = `${BASE}semesters/${encodeURIComponent(c.id)}/`;
   await page(`semesters/${c.id}/index.html`, { view: "course", course: c }, sem);
   await page(`semesters/${c.id}/overall/index.html`, { view: "overall", course: c }, sem + "overall/");
+  for (const d of c.documents) if (d.images?.length) await page(`semesters/${c.id}/media/${d.id}/index.html`, { view: "gallery", course: c, doc: d }, `${sem}media/${encodeURIComponent(d.id)}/`);
   for (const r of c.reflections) await page(`reflections/${r.id}/index.html`, { view: "detail", course: c, refl: r }, `${BASE}reflections/${encodeURIComponent(r.id)}/`);
   // Old address: the documents page is now part of the semester page
   await put(`semesters/${c.id}/documents/index.html`, forward(sem + "#h-documents"));

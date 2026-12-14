@@ -3,6 +3,7 @@
 //   /                         portfolio home: banner, about, contact, the list of semesters
 //   /semesters/<id>/          one semester: reflections, documents, multimedia
 //   /semesters/<id>/overall/  the overall course reflection
+//   /semesters/<id>/media/<item>/  the pictures of a Drive folder, as a grid
 //   /reflections/<id>/        one reflection
 // Old addresses (/semesters/ and /semesters/<id>/documents/) are small pages that forward here.
 
@@ -17,6 +18,7 @@ export function links(base = "/") {
     overall: id => `${sem(id)}overall/`,
     documents: id => `${sem(id)}#h-documents`,
     media: id => `${sem(id)}#h-media`,
+    gallery: (id, item) => `${sem(id)}media/${enc(item)}/`,
     refl: id => `${b}reflections/${enc(id)}/`,
     admin: `${b}admin/`,
   };
@@ -37,7 +39,8 @@ export function route(S, path, L) {
   }
   if (seg[0] === "semesters" && seg[1]) {
     const c = courses.find(k => k.id === seg[1]);
-    if (c) return seg[2] === "overall" ? { view: "overall", course: c } : { view: "course", course: c };
+    if (c && seg[2] === "media" && seg[3]) { const d = c.documents.find(x => x.id === seg[3]); if (d) return { view: "gallery", course: c, doc: d }; }
+    else if (c) return seg[2] === "overall" ? { view: "overall", course: c } : { view: "course", course: c };
   }
   return { view: "404" };
 }
