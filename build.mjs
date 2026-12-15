@@ -4,6 +4,7 @@
 // With no Supabase env it builds from content.seed.json (handy for local previews).
 // If Supabase is set but can't be reached, the build FAILS on purpose, so the last good version stays live.
 import { readFile, writeFile, mkdir, rm, copyFile, readdir } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import * as R from "./src/render.js";
 
@@ -21,6 +22,11 @@ const PREVIEW =
   ENV.VERCEL_ENV && ENV.VERCEL_ENV !== "production" ? https(ENV.VERCEL_BRANCH_URL || ENV.VERCEL_URL) : "";
 const HERE = (PREVIEW || LIVE).replace(/\/$/, "");
 const OUT = "dist";
+// Asset version: a short hash of the site's own scripts and styles. It goes on every asset address
+// (styles.css?v=…), so after a change visitors never mix a new page with an old cached script.
+const CODE = ["styles.css", "routes.js", "render.js", "app.js", "viewer.js", "share.js", "textsize.js", "ts.js", "admin.js"];
+const VER = createHash("sha256").update((await Promise.all(CODE.map(f => readFile(join("src", f))))).join("\0")).digest("hex").slice(0, 10);
+const v = f => `${f}?v=${VER}`;
 const L = R.links(BASE);
 const KEY = ENV.SUPABASE_PUBLISHABLE_KEY || ENV.SUPABASE_ANON_KEY || "";
 
@@ -43,7 +49,7 @@ const jsonForScript = o => JSON.stringify(o).replace(/</g, "\\u003c");
 
 function shell(S, r, path, updatedAt) {
   const ctx = { L, admin: false, view: r.view, course: r.course };
-  const desc = r.view === "detail" ? clip(R.plain(r.refl.body)) : r.view === "overall" ? clip(R.plain(r.course.overall)) : r.view === "documents" ? clip(`Documents and media for ${r.course.term} ${r.course.code}.`) : clip(R.plain(r.course?.summary || S.owner.about));
+  const desc = r.view === "detail" ? clip(R.plain(r.refl.body)) : r.view === "overall" ? clip(R.plain(r.course.overall)) : r.view === "gallery" ? clip(r.doc.blurb || `Photos from ${r.course.term} ${r.course.code}.`) : r.view === "course" ? clip(R.plain(r.course.summary) || `Reflections, documents and multimedia from ${r.course.term} ${r.course.code}.`) : clip(R.plain(S.owner.about));
   const canon = LIVE ? LIVE + path : "";
   const ogImg = HERE ? `${HERE}${BASE}assets/og-card.png` : "";
   const cfg = { supabaseUrl: ENV.SUPABASE_URL || "", publishableKey: KEY, base: BASE };
@@ -71,14 +77,14 @@ ${r.view === "404" || r.view === "admin" ? '<meta name="robots" content="noindex
 <meta name="theme-color" content="#f9cdb0">
 <link rel="preload" href="${BASE}assets/fonts/figtree-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="${BASE}assets/fonts/young-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<script src="${BASE}assets/ts.js"></script>
-<link rel="stylesheet" href="${BASE}assets/styles.css">
+<script src="${BASE}assets/${v("ts.js")}"></script>
+<link rel="stylesheet" href="${BASE}assets/${v("styles.css")}">
 <script id="site-config" type="application/json">${jsonForScript(cfg)}</script>
-<link rel="modulepreload" href="${BASE}assets/routes.js">
-<link rel="modulepreload" href="${BASE}assets/viewer.js">
-<link rel="modulepreload" href="${BASE}assets/share.js">
-<link rel="modulepreload" href="${BASE}assets/textsize.js">
-<script type="module" src="${BASE}assets/app.js"></script>
+<link rel="modulepreload" href="${BASE}assets/${v("routes.js")}">
+<link rel="modulepreload" href="${BASE}assets/${v("viewer.js")}">
+<link rel="modulepreload" href="${BASE}assets/${v("share.js")}">
+<link rel="modulepreload" href="${BASE}assets/${v("textsize.js")}">
+<script type="module" src="${BASE}assets/${v("app.js")}"></script>
 </head>
 <body>
 <a class="skip" href="#app">Skip to content</a>
@@ -105,6 +111,10 @@ ${R.textSize("ts-dw", `<button type="button" class="dw-b tsz-b" aria-expanded="f
 </html>
 `;
 }
+
+// A page that only forwards an old address to its new place. Works on any host, with or without
+// JavaScript (meta refresh), and search engines treat it as a move. Kept out of the sitemap.
+const forward = to => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Moved</title><meta name="robots" content="noindex">${LIVE ? `<link rel="canonical" href="${R.esc(LIVE + to.split("#")[0])}">` : ""}<meta http-equiv="refresh" content="0; url=${R.esc(to)}"></head><body><p>This page has moved: <a href="${R.esc(to)}">continue</a>.</p></body></html>\n`;
 
 async function put(rel, html) {
   const file = join(OUT, rel);
@@ -144,23 +154,57 @@ async function bundleFiles(content) {
   return JSON.parse(raw, (k, v) => (typeof v === "string" && map[v] ? map[v] : v));
 }
 const S = await bundleFiles(loaded.content);
+
+// ---- Pictures ---------------------------------------------------------------------
+// A Multimedia item that links a shared Google Drive folder gets an on-site gallery of the
+// folder's pictures only (no audio, video or documents). Drive's public folder page lists the
+// files, so no API key is needed. Anything that goes wrong only leaves the plain folder link,
+// it never stops the build.
+const IMG = /\.(jpe?g|png|gif|webp|avif|heic|heif)$/i;
+const unhtml = t => t.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&#39;|&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim();
+async function listPictures(folderId) {
+  const res = await fetch(`https://drive.google.com/embeddedfolderview?id=${encodeURIComponent(folderId)}`, { signal: AbortSignal.timeout(15000) });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const html = await res.text(), seen = new Set(), out = [];
+  for (const m of html.matchAll(/<a\b[^>]*href="https:\/\/drive\.google\.com\/file\/d\/([\w-]{10,})\/view[^"]*"[^>]*>([\s\S]*?)<\/a>/g)) {
+    const id = m[1], name = unhtml(m[2]);
+    if (seen.has(id) || !IMG.test(name)) continue;
+    seen.add(id); out.push({ id, name });
+  }
+  // 1, 2, … 10 rather than 1, 10, 11, … 2
+  return out.sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
+}
+for (const c of S.courses) for (const d of c.documents) {
+  const m = d.section === "media" && String(d.url || "").match(/^https:\/\/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/([\w-]+)/);
+  if (!m) continue;
+  try { d.images = await listPictures(m[1]); console.log(`${d.title}: ${d.images.length} picture(s)`); }
+  catch (e) { console.warn(`Couldn't list the pictures in "${d.title}" (${e.message}); it stays a link to the folder.`); }
+}
 const pages = [];
 // Admin page is excluded from the sitemap and marked noindex.
 const page = async (rel, r, path) => { await put(rel, shell(S, r, path, updatedAt)); if (r.view !== "404") pages.push(path); };
 
-for (const [i, c] of S.courses.entries()) {
-  if (i === 0) await page("index.html", { view: "home", course: c }, BASE);
-  else await page(`semesters/${c.id}/index.html`, { view: "home", course: c }, `${BASE}semesters/${encodeURIComponent(c.id)}/`);
-  await page(`semesters/${c.id}/overall/index.html`, { view: "overall", course: c }, `${BASE}semesters/${encodeURIComponent(c.id)}/overall/`);
-  await page(`semesters/${c.id}/documents/index.html`, { view: "documents", course: c }, `${BASE}semesters/${encodeURIComponent(c.id)}/documents/`);
+await page("index.html", { view: "home" }, BASE);
+for (const c of S.courses) {
+  const sem = `${BASE}semesters/${encodeURIComponent(c.id)}/`;
+  await page(`semesters/${c.id}/index.html`, { view: "course", course: c }, sem);
+  await page(`semesters/${c.id}/overall/index.html`, { view: "overall", course: c }, sem + "overall/");
+  for (const d of c.documents) if (d.images?.length) await page(`semesters/${c.id}/media/${d.id}/index.html`, { view: "gallery", course: c, doc: d }, `${sem}media/${encodeURIComponent(d.id)}/`);
   for (const r of c.reflections) await page(`reflections/${r.id}/index.html`, { view: "detail", course: c, refl: r }, `${BASE}reflections/${encodeURIComponent(r.id)}/`);
+  // Old address: the documents page is now part of the semester page
+  await put(`semesters/${c.id}/documents/index.html`, forward(sem + "#h-documents"));
 }
-await page("semesters/index.html", { view: "semesters" }, `${BASE}semesters/`);
+// Old address: the list of semesters is now on the home page
+await put("semesters/index.html", forward(BASE + "#h-sems"));
 await page("404.html", { view: "404" }, `${BASE}404.html`);
 await put("admin/index.html", shell(S, { view: "admin" }, `${BASE}admin/`, updatedAt));
 
 await mkdir(join(OUT, "assets"), { recursive: true });
-for (const f of ["styles.css", "routes.js", "render.js", "app.js", "viewer.js", "share.js", "textsize.js", "ts.js", "admin.js"]) await copyFile(join("src", f), join(OUT, "assets", f));
+// Scripts import each other by address too, so those addresses carry the same version
+for (const f of CODE) {
+  const src = await readFile(join("src", f), "utf8");
+  await writeFile(join(OUT, "assets", f), f.endsWith(".js") ? src.replace(/(["'])\.\/([\w-]+\.js)\1/g, (m, q, name) => `${q}./${v(name)}${q}`) : src);
+}
 await copyFile(join("src", "og-card.png"), join(OUT, "assets", "og-card.png"));
 for (const dir of ["vendor", "fonts"]) {
   await mkdir(join(OUT, "assets", dir), { recursive: true });

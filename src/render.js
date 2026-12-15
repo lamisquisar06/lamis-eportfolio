@@ -9,7 +9,7 @@ export const safeUrl = u => { const s = String(u || "").trim(); return /^https:\
 
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-export const KIND = { class: "Class reflection", speaker: "Guest speaker", workshop: "Workshop", experiential: "Experiential learning" };
+export const KIND = { class: "Lecture", speaker: "Guest speaker", workshop: "Workshop", experiential: "Experiential learning" };
 // [code (legacy), unused, unused, label shown to visitors, icon]
 export const TYPE = {
   doc: ["DOC", "", "", "Google Doc", "doc"], slides: ["SLD", "", "", "Slides", "slides"], sheet: ["XLS", "", "", "Spreadsheet", "sheet"],
@@ -40,6 +40,7 @@ const P = {
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
   tick: '<path d="m5 12 5 5 9-10"/>',
+  cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',
   clip: '<path d="m20 11-8.2 8.2a5 5 0 0 1-7-7L13 4.4a3.4 3.4 0 0 1 4.8 4.8l-8 8a1.7 1.7 0 0 1-2.4-2.4L15 7.2"/>',
   'md-bold': '<path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/>',
   'md-italic': '<path d="M11 5h7M6 19h7M15 5 9 19"/>',
@@ -67,10 +68,8 @@ const ext = (u, inner, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${e
 const edBtn = (ctx, act, id, label = "Edit") => ctx.admin ? `<button type="button" class="eb" data-act="${act}" data-id="${esc(id || "")}">${label}</button>` : "";
 const docsOf = (c, r) => (r.docIds || []).map(id => c.documents.find(d => d.id === id)).filter(Boolean);
 const reflOf = (c, d) => c.reflections.find(r => (r.docIds || []).includes(d.id));
-const KIND_SHORT = { class: "Class", speaker: "Speaker", workshop: "Workshop", experiential: "Experiential" };
+const KIND_SHORT = { class: "Lecture", speaker: "Speaker", workshop: "Workshop", experiential: "Experiential" };
 const pad = n => String(n).padStart(2, "0");
-const short = (s, n = 150) => { s = String(s || ""); return s.length > n ? s.slice(0, n).replace(/\s+\S*$/, "") + "…" : s; };
-const chapterNo = (S, c) => S.courses.length - S.courses.indexOf(c); // oldest semester = 1
 const courseLine = c => [c.term, `${c.code} ${c.title}`.trim(), c.section ? "Section " + c.section : "", c.instructor].filter(Boolean).map(esc).join(" · ");
 
 /* ---------- Markdown (small, safe subset) ----------
@@ -161,99 +160,149 @@ export function banner(S, ctx) {
   return `${SKY}<div class="wrap hero"><div><h1>${esc(o.name)}</h1><p class="head">${esc(o.headline)}<span>Honors Program E-Portfolio · Qatar University</span></p></div><div class="acts">${actsOf(S, ctx)}</div></div>`;
 }
 
+/* ---------- reflections: two series, each numbered on its own ---------- */
+// Lectures are the class sessions; Beyond class holds guest speakers, workshops and experiential learning.
+export const GROUPS = { lectures: { name: "Lectures", one: "Lecture", id: "lectures" }, beyond: { name: "Beyond class", one: "Beyond class", id: "beyond-class" } };
+export const groupOf = r => (r.kind === "class" ? "lectures" : "beyond");
+export const inGroup = (c, g) => sorted(c).filter(r => groupOf(r) === g);
+
 /* ---------- semester picker: a dropdown of links (works without JavaScript) ---------- */
 function picker(S, c, ctx) {
   const many = S.courses.length > 1;
   if (!many && !ctx.admin) return "";
   return `<details class="picker"><summary><span class="sr">Semester: </span>${esc(c.term)} · ${esc(c.code)}${icon("chev", "i cv")}<span class="sr"> (choose another semester)</span></summary>
 <div class="menu"><ul>${S.courses.map(k => `<li><a href="${ctx.L.course(S, k.id)}"${k.id === c.id ? ' aria-current="page"' : ""}><b>${esc(k.term)} · ${esc(k.code)}</b><small>${esc(k.title)} · ${k.reflections.length} reflections</small></a></li>`).join("")}</ul>
-${many ? `<a class="all" href="${ctx.L.semesters}">All semesters ${icon("right")}</a>` : ""}${ctx.admin ? `<button type="button" class="add" data-act="newcourse">+ Add semester</button>` : ""}</div></details>`;
+<a class="all" href="${ctx.L.semesters}">All semesters ${icon("right")}</a>${ctx.admin ? `<button type="button" class="add" data-act="newcourse">+ Add semester</button>` : ""}</div></details>`;
 }
 
 /* ---------- pieces ---------- */
+// Pictures: build.mjs lists the image files of a shared Drive folder (d.images: [{ id, name }]).
+// Photos load from Google's image server at the size shown; each opens a preview in the drawer.
+const photo = (id, w) => `https://lh3.googleusercontent.com/d/${encodeURIComponent(id)}=w${w}`;
+const fileOf = id => `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;
+const hasPics = d => Array.isArray(d.images) && d.images.length > 0;
+function peek(c, d, ctx) {
+  const pics = d.images, show = pics.slice(0, 4), more = pics.length - show.length;
+  return `<a class="peek" href="${ctx.L.gallery(c.id, d.id)}" tabindex="-1" aria-hidden="true">${show.map((p, i) => `<span class="pk"><img src="${esc(photo(p.id, 240))}" alt="" loading="lazy" decoding="async" width="120" height="120">${i === show.length - 1 && more > 0 ? `<b>+${more}</b>` : ""}</span>`).join("")}</a>`;
+}
 function fileRow(c, d, ctx, withSource = false) {
+  if (hasPics(d)) {
+    const src = withSource ? reflOf(c, d) : null, meta = [`${d.images.length} photo${d.images.length === 1 ? "" : "s"}`, src ? `From “${esc(src.title)}”` : ""].filter(Boolean).join(" · ");
+    return `<li class="frow pics"><a class="file" href="${ctx.L.gallery(c.id, d.id)}">${icon("image", "i ft")}<span class="t">${esc(d.title)}<small>${meta}</small></span>${icon("right", "i go")}</a>${edBtn(ctx, "doc", d.id)}${peek(c, d, ctx)}</li>`;
+  }
   const u = safeUrl(d.url), t = TYPE[d.type] || TYPE.link, src = withSource ? reflOf(c, d) : null;
   const kind = typeof d.label === "string" && d.label.trim() ? esc(d.label.trim()) : t[3];
   const meta = [kind, src ? `From “${esc(src.title)}”` : ""].filter(Boolean).join(" · ");
-  const inner = `${icon(t[4], "i ft")}<span class="t">${esc(d.title)}<small>${meta}</small>${withSource && d.blurb ? `<small class="blurb">${esc(d.blurb)}</small>` : ""}</span>`;
+  const inner = `${icon(t[4], "i ft")}<span class="t">${esc(d.title)}<small>${meta}</small></span>`;
   return `<li class="frow">${u ? view(`<a class="file" href="${esc(u)}" target="_blank" rel="noopener">${inner}${icon("ext", "i go")}${NEWTAB}</a>`, u, d.title, kindOf(d, t)) : `<span class="file">${inner}</span>`}${edBtn(ctx, "doc", d.id)}</li>`;
 }
-const LIMIT = { documents: 5, media: 3 };
-const NOUN = { documents: ["paper", "papers"], media: ["media item", "media items"] };
+export const SECTION = { documents: { name: "Documents", noun: ["document", "documents"], add: "document or link" }, media: { name: "Multimedia", noun: ["multimedia item", "multimedia items"], add: "photo, audio or video" } };
 const split = c => ({ papers: c.documents.filter(d => d.section !== "media"), media: c.documents.filter(d => d.section === "media") });
-const counts = c => { const s = split(c); return `${c.reflections.length} reflection${c.reflections.length === 1 ? "" : "s"} · ${s.papers.length} paper${s.papers.length === 1 ? "" : "s"} · ${s.media.length} media`; };
-function fileList(c, list, title, key, ctx, hide = null) {
-  const pool = hide && !ctx.admin ? list.filter(d => safeUrl(d.url) !== hide) : list, shown = pool.slice(0, LIMIT[key]);
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const counts = c => { const s = split(c); return [plural(c.reflections.length, "reflection", "reflections"), plural(s.papers.length, "document", "documents"), `${s.media.length} multimedia`].join(" · "); };
+// Every item is listed: the semester page is the one place for this semester's work.
+function fileList(c, list, key, ctx) {
+  const sec = SECTION[key];
   if (!list.length && !ctx.admin) return "";
-  return `<section aria-labelledby="h-${key}"><h2 id="h-${key}">${title} <span class="n">${list.length}</span></h2>
-${shown.length ? `<ul class="files">${shown.map(d => fileRow(c, d, ctx)).join("")}</ul>` : `<p class="empty">No ${NOUN[key][1]} yet.</p>`}
-${list.length > shown.length ? `<a class="more" href="${ctx.L.documents(c.id)}">All ${list.length} ${NOUN[key][list.length === 1 ? 0 : 1]} ${icon("right")}</a>` : ""}
-${ctx.admin ? `<button type="button" class="add" data-act="newdoc" data-id="${key}">+ Add ${key === "media" ? "photo, audio or video" : "document or link"}</button>` : ""}</section>`;
+  return `<section aria-labelledby="h-${key}"><h2 id="h-${key}">${sec.name} <span class="n">${list.length}</span></h2>
+${list.length ? `<ul class="files">${list.map(d => fileRow(c, d, ctx, true)).join("")}</ul>` : `<p class="empty">No ${sec.noun[1]} yet.</p>`}
+${ctx.admin ? `<button type="button" class="add" data-act="newdoc" data-id="${key}">+ Add ${sec.add}</button>` : ""}</section>`;
 }
 function entry(c, r, i, ctx) {
-  const f = fmtDate(r.date), att = docsOf(c, r), ex = short(plain(r.body));
-  const meta = [esc(KIND_SHORT[r.kind] || "Reflection"), f ? `<time datetime="${esc(r.date)}">${f.day} ${f.mon}</time>` : ""].filter(Boolean).join(" · ");
-  return `<li class="entry" data-kind="${r.kind === "class" ? "class" : "beyond"}" data-docs="${att.length ? 1 : 0}"><a class="row" href="${ctx.L.refl(r.id)}">
-<span class="num" aria-hidden="true">${pad(i + 1)}</span><span class="name">${esc(r.title)}${ex ? `<small class="ex" aria-hidden="true">${esc(ex)}</small>` : ""}</span>
+  const f = fmtDate(r.date), att = docsOf(c, r);
+  // In the Lectures list the kind goes without saying; Beyond class mixes three kinds, so they're named
+  const meta = [groupOf(r) === "beyond" ? esc(KIND_SHORT[r.kind] || "Reflection") : "", f ? `<time datetime="${esc(r.date)}">${f.day} ${f.mon}</time>` : ""].filter(Boolean).join(" · ");
+  return `<li class="entry"><a class="row" href="${ctx.L.refl(r.id)}">
+<span class="num" aria-hidden="true">${pad(i + 1)}</span><span class="name">${esc(r.title)}</span>
 <span class="meta">${meta}${att.length ? `<span class="clip">${icon("clip")}${att.length}<span class="sr"> attached</span></span>` : ""}</span></a>${edBtn(ctx, "refl", r.id)}</li>`;
 }
-
-/* ---------- home ---------- */
-const MONTHS_FROM = 13; // group the list by month once a semester has more reflections than this
-export function home(S, c, ctx) {
-  const L = ctx.L, o = S.owner, all = sorted(c), { papers, media } = split(c);
-  const n = { all: all.length, class: all.filter(r => r.kind === "class").length, beyond: all.filter(r => r.kind !== "class").length, docs: all.filter(r => docsOf(c, r).length).length };
-  const hasOverall = (c.overall || []).length, newest = S.courses[0], earlier = newest && newest.id !== c.id;
-  const seg = (k, l) => `<button type="button" data-f="${k}" aria-pressed="${k === "all"}"><span>${l}</span><span class="n">${n[k]}</span></button>`;
-  let list = "";
-  if (all.length > MONTHS_FROM) {
+const MONTHS_FROM = 13; // group a list by month once it has more reflections than this
+function series(c, g, ctx) {
+  const list = inGroup(c, g), G = GROUPS[g];
+  let html;
+  if (list.length > MONTHS_FROM) {
     const groups = [];
-    all.forEach((r, i) => { const key = r.date ? fmtDate(r.date).month : "Across the semester"; let g = groups.find(x => x.key === key); if (!g) groups.push(g = { key, items: [] }); g.items.push([r, i]); });
-    list = groups.map(g => `<section class="month" data-group aria-label="${esc(g.key)}"><h3>${esc(g.key)}</h3><ol class="toc" start="${g.items[0][1] + 1}">${g.items.map(([r, i]) => entry(c, r, i, ctx)).join("")}</ol></section>`).join("");
-  } else list = `<ol class="toc">${all.map((r, i) => entry(c, r, i, ctx)).join("")}</ol>`;
-  const closing = hasOverall ? `<a class="closing" href="${L.overall(c.id)}">${icon("book")}<span><b>Overall course reflection</b><small>How the whole semester came together</small></span>${icon("right")}</a>` : "";
+    list.forEach((r, i) => { const key = r.date ? fmtDate(r.date).month : "Across the semester"; let m = groups.find(x => x.key === key); if (!m) groups.push(m = { key, items: [] }); m.items.push([r, i]); });
+    html = groups.map(m => `<section class="month" aria-label="${esc(m.key)}"><h4>${esc(m.key)}</h4><ol class="toc" start="${m.items[0][1] + 1}">${m.items.map(([r, i]) => entry(c, r, i, ctx)).join("")}</ol></section>`).join("");
+  } else html = `<ol class="toc">${list.map((r, i) => entry(c, r, i, ctx)).join("")}</ol>`;
+  return `<section class="panel" id="${G.id}" data-tab="${g}" aria-labelledby="ph-${g}"><h3 class="ph" id="ph-${g}">${G.name} <span class="n">${list.length}</span></h3>
+${list.length ? html : `<p class="empty">No ${G.name.toLowerCase()} reflections yet.</p>`}</section>`;
+}
+
+/* ---------- portfolio home: who she is, how to reach her, and every semester ---------- */
+// Academic year of a term: Fall 2026 belongs to 2026–27; Spring and Summer 2027 too.
+const yearOf = term => { const m = String(term || "").match(/\b(fall|autumn|winter|spring|summer)\b\D*(\d{4})/i); if (!m) return null; const y = +m[2], start = /fall|autumn/i.test(m[1]) ? y : y - 1; return `${start}–${String(start + 1).slice(2)}`; };
+const YEARS_FROM = 4; // group the list by academic year once there are more semesters than this
+function semRow(S, k, ctx) {
+  const now = S.courses[0] === k;
+  return `<li class="sem-i"><a class="sem" href="${ctx.L.course(S, k.id)}">${icon("cal", "i ft")}<span class="sem-name">${esc(k.term)} · ${esc(`${k.code} ${k.title}`.trim())}${now && S.courses.length > 1 ? ` <span class="tag">Current</span>` : ""}</span>
+<span class="sem-n">${plural(k.reflections.length, "reflection", "reflections")}</span></a>${edBtn(ctx, "course", k.id, "Edit")}</li>`;
+}
+export function home(S, ctx) {
+  const o = S.owner, cs = S.courses || [], li = safeUrl(o.linkedin);
+  let list = cs.map(k => semRow(S, k, ctx)).join("");
+  if (cs.length > YEARS_FROM && cs.every(k => yearOf(k.term))) {
+    const ys = [];
+    cs.forEach(k => { const y = yearOf(k.term); let g = ys.find(x => x.y === y); if (!g) ys.push(g = { y, ks: [] }); g.ks.push(k); });
+    list = ys.map(g => `<li class="sem-y"><h3>Academic year ${esc(g.y)}</h3><ol class="sems">${g.ks.map(k => semRow(S, k, ctx)).join("")}</ol></li>`).join("");
+  }
+  const cv = safeUrl(o.cvUrl);
+  // One reading column, like a page of her notebook: about her, her semesters, how to reach her.
+  return `<div class="hm">
+${o.about || ctx.admin ? `<section class="hm-about" aria-labelledby="h-about"><div class="titlerow"><h2 id="h-about">About me</h2>${edBtn(ctx, "profile", "", "Edit")}</div><div class="lead">${o.about ? md(o.about) : `<p class="empty">Nothing here yet.</p>`}</div></section>` : ""}
+<section class="hm-sems" aria-labelledby="h-sems"><div class="titlerow"><h2 id="h-sems">Semesters</h2>${ctx.admin ? `<button type="button" class="eb" data-act="newcourse">+ Add semester</button>` : ""}</div>
+${cs.length ? `<ol class="sems">${list}</ol>` : `<p class="empty">No semesters yet.</p>`}
+</section>
+${o.email || li || cv ? `<section class="hm-contact" aria-labelledby="h-contact"><h2 id="h-contact">Contact me</h2><ul class="links">
+${o.email ? `<li><a class="mail" href="mailto:${esc(o.email)}">${icon("mail")}<span>${esc(o.email)}</span></a></li>` : ""}
+${li ? `<li>${ext(li, `${icon("link")}<span>LinkedIn</span>`)}</li>` : ""}
+${cv ? `<li>${view(ext(cv, `${icon("doc")}<span>CV</span>`), cv, "CV", "Document")}</li>` : ""}</ul></section>` : ""}
+</div>`;
+}
+
+/* ---------- one semester ---------- */
+export function semester(S, c, ctx) {
+  const L = ctx.L, all = sorted(c), { papers, media } = split(c);
+  const n = { lectures: inGroup(c, "lectures").length, beyond: inGroup(c, "beyond").length };
+  const hasOverall = (c.overall || []).length, drive = safeUrl(c.driveFolder);
+  const meta = [c.headline ? c.title : "", c.section ? "Section " + c.section : "", c.instructor].filter(Boolean).map(esc);
+  if (hasOverall) meta.push(`<a href="${L.overall(c.id)}">Overall reflection</a>`);
+  // One reading column: the two reflection lists, each under its heading, then one box with
+  // the documents and multimedia side by side (stacked on phones).
+  const box = papers.length || media.length || drive || ctx.admin;
   return `<div class="page">
 <section class="intro" aria-labelledby="h-course">
-<div class="semrow">${picker(S, c, ctx)}${earlier ? `<p class="earlier">Earlier semester · <a href="${L.base}">Go to the current one (${esc(newest.term)})</a></p>` : ""}${edBtn(ctx, "course", c.id, "Edit semester")}</div>
-<h2 id="h-course"><span class="sr">${esc(c.term)} · ${esc(c.code)}: </span>${esc(c.headline || c.title)}</h2>
-<p class="meta">${courseLine(c)}</p>
+<div class="semrow"><a class="up" href="${L.semesters}">${icon("left", "i back")}All semesters</a>${picker(S, c, ctx)}${edBtn(ctx, "course", c.id, "Edit semester")}</div>
+<h1 id="h-course">${esc(c.term)} · ${esc(c.code)}<span class="sub">${esc(c.headline || c.title)}</span></h1>
+${meta.length ? `<p class="meta">${meta.join(" · ")}</p>` : ""}
 ${c.summary ? `<div class="lead">${md(c.summary)}</div>` : ""}
-${hasOverall ? `<p class="ovl"><a class="more" href="${L.overall(c.id)}">${icon("book")}Read the overall course reflection</a></p>` : ""}
-<nav class="jump" aria-label="On this page"><a href="#h-refl">${all.length} reflections</a>${papers.length ? `<a href="#h-documents">${papers.length} papers</a>` : ""}${media.length ? `<a href="#h-media">${media.length} media</a>` : ""}</nav>
 </section>
 <section class="contents" aria-labelledby="h-refl">
 <div class="titlerow"><h2 id="h-refl">Reflections <span class="n">${all.length}</span></h2>${edBtn(ctx, "newrefl", "", "+ New reflection")}</div>
-${all.length > 1 ? `<div class="filters" hidden><div class="fbar">
-<div class="seg" role="group" aria-label="Kind of reflection"><span class="thumb" aria-hidden="true"></span>${seg("all", "All")}${seg("class", "In class")}${seg("beyond", 'Beyond<span class="sm-sr"> class</span>')}</div>
-${n.docs && n.docs < all.length ? `<button type="button" class="tog" data-docs aria-pressed="false">${icon("clip", "i c-off")}${icon("tick", "i c-on")}<span>Attached work</span><span class="n">${n.docs}</span></button>` : ""}
-</div>
-<p class="count quiet"><span id="count" role="status" class="sr">Showing all ${all.length} reflections</span> <button type="button" class="reset" data-reset hidden>Show all</button></p></div>` : ""}
-${all.length ? list + closing : `<p class="empty">No reflections yet.</p>`}
+${all.length ? (n.lectures || !n.beyond ? series(c, "lectures", ctx) : "") + (n.beyond ? series(c, "beyond", ctx) : "") : `<p class="empty">No reflections yet.</p>`}
 </section>
-<div class="side">
-<aside class="pocket p-docs" aria-label="Papers">${fileList(c, papers, "Papers", "documents", ctx, safeUrl(o.cvUrl)) || `<p class="empty">No papers yet.</p>`}</aside>
-<aside class="pocket p-more" aria-label="Media, about and contact">
-${fileList(c, media, "Media", "media", ctx)}
-${o.about ? `<section aria-labelledby="h-about"><h2 id="h-about">About ${esc(String(o.name || "").split(" ")[0])}</h2><div class="small-prose">${md(o.about)}</div></section>` : ""}
-${o.email ? `<section aria-labelledby="h-contact"><h2 id="h-contact">Contact</h2><a class="mail" href="mailto:${esc(o.email)}">${icon("mail")}<span>${esc(o.email)}</span></a></section>` : ""}
-</aside></div></div>`;
+${box ? `<div class="filebox">
+${papers.length || ctx.admin ? `<div class="p-docs">${fileList(c, papers, "documents", ctx)}</div>` : ""}
+${media.length || ctx.admin ? `<div class="p-more">${fileList(c, media, "media", ctx)}</div>` : ""}
+${drive ? `<p class="drive">${ext(drive, `${icon("folder")}<span>Open the semester’s Google Drive folder</span>`)}</p>` : ""}
+</div>` : ""}
+</div>`;
 }
 
 /* ---------- reading pages ---------- */
-// Breadcrumb: always shows where you are and leads one level up, even when the visitor arrived from a shared link.
-// Older semesters get the full path (Portfolio › Semester › Page); the newest semester *is* the home page, so it starts there.
-const crumbs = (S, c, ctx, last) => {
-  const sem = ctx.L.course(S, c.id), isHome = sem === ctx.L.base;
-  const up = `<li><a href="${sem}">${icon("left", "i back")}${esc(c.term)} · ${esc(c.code)}</a></li>`;
-  return `<nav class="crumbs" aria-label="Breadcrumb"><ol>${isHome ? "" : `<li><a href="${ctx.L.base}">${icon("left", "i back")}Portfolio</a></li>`}${isHome ? up : up.replace(icon("left", "i back"), icon("chev"))}<li aria-current="page">${icon("chev")}<span>${esc(last)}</span></li></ol></nav>`;
+// Breadcrumb: Portfolio › Semester › Page. It leads one level up, even when the visitor arrived from a shared link.
+const crumbs = (S, c, ctx, last, back = "") => {
+  const sem = ctx.L.course(S, c.id) + back;
+  return `<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="${ctx.L.base}">${icon("left", "i back")}Portfolio</a></li><li>${icon("chev")}<a href="${sem}">${esc(c.term)} · ${esc(c.code)}</a></li><li aria-current="page">${icon("chev")}<span>${esc(last)}</span></li></ol></nav>`;
 };
-function sidePocket(S, c, ctx, attached = []) {
-  const L = ctx.L;
+function sidePocket(S, c, ctx, r) {
+  const L = ctx.L, { papers, media } = split(c);
   return `<aside class="pocket" aria-label="This semester">
 <section aria-labelledby="h-sem"><h2 id="h-sem">This semester</h2><ul class="links">
-<li><a href="${L.course(S, c.id)}">${icon("book")}All reflections</a></li>
+<li><a href="${L.course(S, c.id)}#${r && groupOf(r) === "beyond" ? GROUPS.beyond.id : "h-refl"}">${icon("book")}All reflections</a></li>
 ${(c.overall || []).length ? `<li><a href="${L.overall(c.id)}">${icon("right")}Overall course reflection</a></li>` : ""}
-<li><a href="${L.documents(c.id)}">${icon("folder")}Papers and media (${c.documents.length})</a></li>
+${papers.length ? `<li><a href="${L.documents(c.id)}">${icon("doc")}Documents (${papers.length})</a></li>` : ""}
+${media.length ? `<li><a href="${L.media(c.id)}">${icon("image")}Multimedia (${media.length})</a></li>` : ""}
 </ul></section></aside>`;
 }
 const pnLink = (href, dir, num, title) => `<a class="${dir === "Next" ? "nx" : "pv"}" href="${href}">${dir === "Next" ? "" : icon("left")}<span><small>${dir}</small>${num ? `<b class="num" aria-hidden="true">${num}</b> ` : ""}${esc(title)}</span>${dir === "Next" ? icon("right") : ""}</a>`;
@@ -266,42 +315,39 @@ const tszBtn = id => `<button type="button" class="btn line tsz-b" aria-expanded
 const shareBtn = ctx => ctx.admin ? "" : `<div class="pshare" hidden>${textSize("ts-pg", tszBtn("ts-pg"))}<button type="button" class="btn line" data-share>${icon("share")}<span class="lbl">Share</span></button></div>`;
 
 export function detail(S, c, r, ctx) {
-  const L = ctx.L, all = sorted(c), i = all.indexOf(r), p = all[i - 1], nx = all[i + 1], f = fmtDate(r.date);
+  const L = ctx.L, g = groupOf(r), G = GROUPS[g], list = inGroup(c, g), i = list.indexOf(r), p = list[i - 1], nx = list[i + 1], f = fmtDate(r.date);
   const next = nx ? pnLink(L.refl(nx.id), "Next", pad(i + 2), nx.title) : (c.overall || []).length ? pnLink(L.overall(c.id), "Next", "", "Overall course reflection") : "<span></span>";
-  return `<div class="read">${crumbs(S, c, ctx, r.title)}<article class="doc-body">
-${head(esc(r.title), `<span class="num">${pad(i + 1)}</span> of ${all.length} · ${esc(KIND[r.kind] || "Reflection")} · ${f ? f.long : esc(c.term)}`, ctx, ["refl", r.id])}${shareBtn(ctx)}
+  // "Lecture 03 of 05" or "Beyond class 02 of 06 · Workshop": the number counts within its own list
+  const sub = [`${G.one} <span class="num">${pad(i + 1)}</span> of ${pad(list.length)}`, g === "beyond" ? esc(KIND[r.kind] || "Reflection") : "", f ? f.long : esc(c.term)].filter(Boolean).join(" · ");
+  return `<div class="read">${crumbs(S, c, ctx, r.title, "#" + G.id)}<article class="doc-body">
+${head(esc(r.title), sub, ctx, ["refl", r.id])}${shareBtn(ctx)}
 ${(() => { const att = docsOf(c, r); return att.length ? `<section class="attached" aria-labelledby="h-att"><h2 id="h-att">Attached work</h2><ul>${att.map(d => { const u = safeUrl(d.url), t2 = TYPE[d.type] || TYPE.link, k = typeof d.label === "string" && d.label.trim() ? esc(d.label.trim()) : t2[3]; return `<li>${u ? view(ext(u, `${icon(t2[4])}<span>${esc(d.title)}<small>${k}</small></span>${icon("ext", "i go")}`), u, d.title, kindOf(d, t2)) : `<span>${esc(d.title)}</span>`}${edBtn(ctx, "doc", d.id)}</li>`; }).join("")}</ul></section>` : ""; })()}
 <div class="prose">${md(r.body)}</div>
-<nav class="pn" aria-label="Previous and next reflection">${p ? pnLink(L.refl(p.id), "Previous", pad(i), p.title) : "<span></span>"}${next}</nav>
-</article>${sidePocket(S, c, ctx)}</div>`;
+<nav class="pn" aria-label="Previous and next ${G.name.toLowerCase()} reflection">${p ? pnLink(L.refl(p.id), "Previous", pad(i), p.title) : "<span></span>"}${next}</nav>
+</article>${sidePocket(S, c, ctx, r)}</div>`;
 }
 
 export function overall(S, c, ctx) {
-  const all = sorted(c), last = all.at(-1);
   return `<div class="read">${crumbs(S, c, ctx, "Overall reflection")}<article class="doc-body">
 ${head("Overall course reflection", courseLine(c), ctx, ["course", c.id])}${shareBtn(ctx)}
 <div class="prose">${md(c.overall)}</div>
-<nav class="pn" aria-label="Previous and next">${last ? pnLink(ctx.L.refl(last.id), "Previous", pad(all.length), last.title) : "<span></span>"}${pnLink(ctx.L.course(S, c.id), "Next", "", "Back to all reflections")}</nav>
+<nav class="pn" aria-label="Back to the semester">${pnLink(ctx.L.course(S, c.id) + "#h-refl", "Back to", "", `${c.term} · ${c.code}`)}<span></span></nav>
 </article>${sidePocket(S, c, ctx)}</div>`;
 }
 
-export function documentsPage(S, c, ctx) {
-  const docs = c.documents.filter(d => d.section !== "media"), media = c.documents.filter(d => d.section === "media");
-  const blockOf = (t, list, key) => `<section class="pocket" aria-labelledby="h-all-${key}"><h2 id="h-all-${key}">${t} <span class="n">${list.length}</span></h2>${list.length ? `<ul class="files">${list.map(d => fileRow(c, d, ctx, true)).join("")}</ul>` : `<p class="empty">None yet.</p>`}</section>`;
-  const drive = safeUrl(c.driveFolder) ? `<p class="acts">${ext(safeUrl(c.driveFolder), `Open the full Google Drive folder ${icon("ext")}`, "btn line")}</p>` : "";
-  return `<div class="read wide">${crumbs(S, c, ctx, "Papers and media")}<div class="doc-body">${head("Papers and media", courseLine(c), ctx)}${drive}
-<div class="cols">${blockOf("Papers", docs, "documents")}${blockOf("Media", media, "media")}</div></div></div>`;
-}
-
-export function semestersPage(S, ctx) {
-  return `<div class="read wide"><nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="${ctx.L.base}">${icon("left", "i back")}Portfolio</a></li><li aria-current="page">${icon("chev")}<span>All semesters</span></li></ol></nav><div class="doc-body">${head("All semesters", `${S.courses.length} semester${S.courses.length === 1 ? "" : "s"} in this portfolio`, ctx)}
-<ol class="toc">${S.courses.map(k => `<li><a class="row" href="${ctx.L.course(S, k.id)}"><span class="num" aria-hidden="true">${pad(chapterNo(S, k))}</span><span class="name">${esc(k.term)} · ${esc(k.code)} ${esc(k.title)}${k.headline ? `<small class="ex">${esc(k.headline)}</small>` : ""}</span><span class="meta">${counts(k)}</span></a></li>`).join("")}</ol></div></div>`;
+export function gallery(S, c, d, ctx) {
+  const pics = hasPics(d) ? d.images : [], u = safeUrl(d.url), n = pics.length;
+  const grid = n ? `<ul class="gal">${pics.map((p, i) => `<li>${view(`<a data-img="${esc(photo(p.id, 1600))}" href="${esc(fileOf(p.id))}" target="_blank" rel="noopener"><img src="${esc(photo(p.id, 480))}" alt="Photo ${i + 1} of ${n}" loading="${i < 8 ? "eager" : "lazy"}" decoding="async" width="240" height="240">${NEWTAB}</a>`, fileOf(p.id), `${d.title} · photo ${i + 1} of ${n}`, "Photo")}</li>`).join("")}</ul>` : `<p class="empty">The photos couldn't be listed here.</p>`;
+  return `<div class="read wide">${crumbs(S, c, ctx, d.title, "#h-media")}<div class="doc-body">${head(esc(d.title), [n ? `${n} photo${n === 1 ? "" : "s"}` : "", `${esc(c.term)} · ${esc(c.code)}`].filter(Boolean).join(" · "), ctx, ["doc", d.id])}
+${d.blurb ? `<p class="lead">${esc(d.blurb)}</p>` : ""}${grid}
+${u ? `<p class="drive">${ext(u, `${icon("folder")}<span>Open the folder in Google Drive</span>`)}</p>` : ""}
+<nav class="pn" aria-label="Back to the semester">${pnLink(ctx.L.media(c.id), "Back to", "", `${c.term} · ${c.code}`)}<span></span></nav></div></div>`;
 }
 
 export function notFound(S, ctx) {
   const c = S.courses?.[0], recent = c ? sorted(c).slice(-3).reverse() : [];
   return `<div class="read wide"><div class="doc-body">${head("Page not found", "This page may have moved or been renamed. Here's where to go instead:", ctx)}
-<ul class="links big"><li><a href="${ctx.L.base}">${icon("right")}Portfolio home</a></li>${S.courses?.length > 1 ? `<li><a href="${ctx.L.semesters}">${icon("right")}All semesters</a></li>` : ""}
+<ul class="links big"><li><a href="${ctx.L.base}">${icon("right")}Portfolio home and all semesters</a></li>${c ? `<li><a href="${ctx.L.course(S, c.id)}">${icon("right")}${esc(c.term)} · ${esc(c.code)}</a></li>` : ""}
 ${recent.map(r => `<li><a href="${ctx.L.refl(r.id)}">${icon("right")}${esc(r.title)}</a></li>`).join("")}</ul></div></div>`;
 }
 
@@ -310,15 +356,15 @@ export function adminShell(ctx) {
 <noscript><p>Signing in needs JavaScript.</p></noscript></div></div>`;
 }
 export function renderMain(S, r, ctx) {
-  if (r.view === "home") return home(S, r.course, ctx);
+  if (r.view === "home") return home(S, ctx);
+  if (r.view === "course") return semester(S, r.course, ctx);
   if (r.view === "detail") return detail(S, r.course, r.refl, ctx);
   if (r.view === "overall") return overall(S, r.course, ctx);
-  if (r.view === "documents") return documentsPage(S, r.course, ctx);
-  if (r.view === "semesters") return semestersPage(S, ctx);
+  if (r.view === "gallery") return gallery(S, r.course, r.doc, ctx);
   if (r.view === "admin") return adminShell(ctx);
   return notFound(S, ctx);
 }
 export function pageTitle(S, r) {
-  const t = { detail: r.refl?.title, overall: "Overall course reflection", documents: "Papers and media", semesters: "All semesters", admin: "Owner sign-in", "404": "Page not found" }[r.view] || "";
+  const t = { detail: r.refl?.title, overall: r.course && `Overall reflection · ${r.course.term}`, gallery: r.doc && `${r.doc.title} · ${r.course.term}`, course: r.course && `${r.course.term} · ${r.course.code}`, admin: "Owner sign-in", "404": "Page not found" }[r.view] || "";
   return (t ? t + " · " : "") + S.owner.name + " · Honors E-Portfolio";
 }

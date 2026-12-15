@@ -7,7 +7,7 @@ No framework and no npm dependencies. The build runs on Node 24 (Netlify) or 22+
 ```
 build.mjs                      static build: reads the PUBLISHED copy → dist/
 src/render.js                  page templates (used by the build AND the editor, so they always match)
-src/app.js                     public script: filters; loads the editor only for the owner
+src/app.js                     public script: reflection tabs; loads the editor only for the owner
 src/admin.js                   owner editor: sign-in, drafts, uploads, history, publish
 src/styles.css  src/fonts/     design + self-hosted fonts (OFL)
 src/vendor/                    supabase-js 2.120.0 (UMD, MIT), served from the site itself
