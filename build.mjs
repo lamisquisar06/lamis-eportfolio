@@ -61,6 +61,10 @@ function shell(S, r, path, updatedAt) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${R.esc(R.pageTitle(S, r))}</title>
 <meta name="description" content="${R.esc(desc)}">
+<link rel="icon" href="${BASE}favicon.ico" sizes="48x48">
+<link rel="icon" href="${BASE}icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="${BASE}apple-touch-icon.png">
+<link rel="manifest" href="${BASE}site.webmanifest">
 ${canon ? `<link rel="canonical" href="${R.esc(canon)}">` : ""}
 <meta property="og:title" content="${R.esc(R.pageTitle(S, r))}">
 <meta property="og:description" content="${R.esc(desc)}">
@@ -206,12 +210,19 @@ for (const f of CODE) {
   await writeFile(join(OUT, "assets", f), f.endsWith(".js") ? src.replace(/(["'])\.\/([\w-]+\.js)\1/g, (m, q, name) => `${q}./${v(name)}${q}`) : src);
 }
 await copyFile(join("src", "og-card.png"), join(OUT, "assets", "og-card.png"));
+// LQ icon (made by tools/make-icon.py): tab icon, home-screen icon and the web manifest
+for (const f of await readdir(join("src", "icons"))) await copyFile(join("src", "icons", f), join(OUT, f));
 for (const dir of ["vendor", "fonts"]) {
   await mkdir(join(OUT, "assets", dir), { recursive: true });
   for (const f of await readdir(join("src", dir))) await copyFile(join("src", dir, f), join(OUT, "assets", dir, f));
 }
 // The editor reads this after Publish to tell when the public site shows the new changes.
 await put("build.json", JSON.stringify({ publishedAt: updatedAt || null, env: ENV.VERCEL_ENV || "" }) + "\n");
+await put("site.webmanifest", JSON.stringify({
+  name: `${S.owner.name} · Honors E-Portfolio`, short_name: S.owner.name.split(" ")[0], start_url: BASE, display: "browser",
+  background_color: "#fbf6f0", theme_color: "#7a1230",
+  icons: [192, 512].map(n => ({ src: `${BASE}icon-${n}.png`, sizes: `${n}x${n}`, type: "image/png" })),
+}, null, 2) + "\n");
 await put("robots.txt", `User-agent: *\nAllow: /\nDisallow: ${BASE}admin/\n${SITE ? `Sitemap: ${SITE}${BASE}sitemap.xml\n` : ""}`);
 if (SITE) await put("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(p => `<url><loc>${R.esc(SITE + p)}</loc></url>`).join("\n")}\n</urlset>\n`);
 console.log(`Built ${pages.length} pages into ${OUT}/`);
