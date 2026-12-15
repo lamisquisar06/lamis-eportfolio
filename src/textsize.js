@@ -55,9 +55,16 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && openPanel() && !openPanel().closest("dialog")) { e.preventDefault(); closeOpen(); }
 });
+// Tab out of the group closes it. Only keyboard moves count: in Safari a tap or click on a
+// choice does not focus it, and inside the drawer focus can jump to the dialog itself, which
+// used to close the group before the tap landed, so the size never changed. Taps and clicks
+// outside are already handled by the click listener above.
+let keyed = false;
+document.addEventListener("keydown", () => { keyed = true; }, true);
+document.addEventListener("pointerdown", () => { keyed = false; }, true);
 document.addEventListener("focusout", e => {
   const box = e.target.closest?.(".tsz");
-  if (box && e.relatedTarget && !box.contains(e.relatedTarget)) closeOpen(false);
+  if (keyed && box && e.relatedTarget && !box.contains(e.relatedTarget)) closeOpen(false);
 });
 // Another tab changed the size: follow it
 addEventListener("storage", e => {
