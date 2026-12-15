@@ -174,7 +174,7 @@ Whichever host you use, update `SITE_URL`, `SITE_ORIGIN`, the Supabase redirect 
 6. **Supabase → Edge Functions → Secrets:** set `DEPLOY_HOOK_URL` to the Vercel hook URL and `SITE_ORIGIN` to `https://<name>.vercel.app` (no slash at the end).
 7. **Supabase → Authentication → URL Configuration:** set Site URL to `https://<name>.vercel.app` and add `https://<name>.vercel.app/admin/` to the Redirect URLs. Keep the Netlify entries until the move is done.
 8. **Check:** sign in at `/admin/`, make a small edit, press **Publish changes**, and see it on the Vercel site a minute later.
-9. **Previews:** every branch and pull request gets a Vercel preview build, so changes are checked on Vercel before they go live. Only `main` (and Publish, through the deploy hook) updates the live site. Vercel may ask you to sign in to open a preview. `netlify.toml` skips Netlify's production builds.
+9. **Previews:** every branch and pull request gets a Vercel preview build, so changes are checked on Vercel before they go live. Only `main` (and Publish, through the deploy hook) updates the live site. Vercel may ask you to sign in to open a preview. `netlify.toml` tells Netlify to build nothing, so it makes no previews or live builds.
 10. **Later:** once Netlify builds run again, point the old `netlify.app` address at the new one (a `/* https://<name>.vercel.app/:splat 301!` line in a `_redirects` file on that build), so old links keep working.
 
 Link previews (WhatsApp, LinkedIn) use `SITE_URL`; without it the build falls back to Vercel's own `VERCEL_PROJECT_PRODUCTION_URL`, and a preview build uses its own address for the picture.
