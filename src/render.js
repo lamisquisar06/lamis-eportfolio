@@ -260,7 +260,7 @@ ${o.about || ctx.admin ? `<section class="hm-about" aria-labelledby="h-about"><d
 <section class="hm-sems" aria-labelledby="h-sems"><div class="titlerow"><h2 id="h-sems">Semesters</h2>${ctx.admin ? `<button type="button" class="eb" data-act="newcourse">+ Add semester</button>` : ""}</div>
 ${cs.length ? `<ol class="sems">${list}</ol>` : `<p class="empty">No semesters yet.</p>`}
 </section>
-${o.email || li || cv ? `<section class="hm-contact" aria-labelledby="h-contact"><h2 id="h-contact">Contact me</h2><ul class="links">
+${o.email || li || cv ? `<section class="hm-contact" aria-labelledby="h-contact">${ctx.admin ? `<div class="titlerow"><h2 id="h-contact">Contact me</h2>${edBtn(ctx, "profile", "", "Edit")}</div>` : `<h2 id="h-contact">Contact me</h2>`}<ul class="links">
 ${o.email ? `<li><a class="mail" href="mailto:${esc(o.email)}">${icon("mail")}<span>${esc(o.email)}</span></a></li>` : ""}
 ${li ? `<li>${ext(li, `${icon("link")}<span>LinkedIn</span>`)}</li>` : ""}
 ${cv ? `<li>${view(ext(cv, `${icon("doc")}<span>CV</span>`), cv, "CV", "Document")}</li>` : ""}</ul></section>` : ""}

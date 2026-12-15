@@ -48,7 +48,7 @@ Already done: Supabase set up (Parts 1–5), code on GitHub, Netlify site public
   > 🎯 It's her assessed portfolio; she should approve what's public.
   Check the About text, the semester summary and headline. Her reflections weren't edited (including the long dashes); any change there is her choice.
 
-- [ ] **Decide about the "Interests" field**
+- [x] **Decide about the "Interests" field** (15 Dec 2026: removed from the editor, with the unused profile photo field; any saved value is kept)
   > 🎯 The editor still has an Interests field, but the current design no longer shows it (the About text covers the same things).
   Either show it again (for example under the headline in the banner) or remove the field from the editor. Ask Claude to do either.
 
