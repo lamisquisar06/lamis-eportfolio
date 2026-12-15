@@ -236,7 +236,7 @@ const YEARS_FROM = 4; // group the list by academic year once there are more sem
 function semRow(S, k, ctx) {
   const now = S.courses[0] === k;
   return `<li class="sem-i"><a class="sem" href="${ctx.L.course(S, k.id)}">${icon("cal", "i ft")}<span class="sem-name">${esc(k.term)} · ${esc(`${k.code} ${k.title}`.trim())}${now && S.courses.length > 1 ? ` <span class="tag">Current</span>` : ""}</span>
-<span class="sem-n">${plural(k.reflections.length, "reflection", "reflections")}</span></a>${edBtn(ctx, "course", k.id, "Edit")}</li>`;
+<span class="sem-n">${plural(k.reflections.length, "reflection", "reflections")}</span>${icon("right", "i go")}</a>${edBtn(ctx, "course", k.id, "Edit")}</li>`;
 }
 export function home(S, ctx) {
   const o = S.owner, cs = S.courses || [], li = safeUrl(o.linkedin);
