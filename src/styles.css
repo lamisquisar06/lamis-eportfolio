@@ -541,6 +541,15 @@ a:is(:hover,:focus-visible)>[data-i=left]{transform:translateX(-3px)}
 .filebox .file .ft{width:32px;height:32px;padding:7px;margin-top:0;align-self:center;border-radius:9px;background:var(--sun);color:var(--m2);flex:none;transition:background-color var(--hov-d) var(--hov-e),color var(--hov-d) var(--hov-e)}
 @media(hover:hover){.filebox .file:hover .ft{background:var(--m);color:var(--on-m)}}
 .filebox .file{gap:12px}
+/* the older list rows share the cards' hover timing, so every hover on the page moves alike */
+.row{transition:background-color var(--hov-d) var(--hov-e)}
+.row .name,.file .t,.sem-n{transition:color var(--hov-d) var(--hov-e)}
+/* keyboard focus shows the same change as a pointer hover */
+.file:focus-visible .t{color:var(--m)}
+.filebox .file:focus-visible .ft{background:var(--m);color:var(--on-m)}
+.hm-contact .links a:focus-visible{border-color:var(--m);color:var(--m)}
+/* paragraphs avoid a lone last word */
+.hm-about .lead,.intro>p{text-wrap:pretty}
 
 @view-transition{navigation:auto}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.2s}
@@ -557,7 +566,7 @@ a:is(:hover,:focus-visible)>[data-i=left]{transform:translateX(-3px)}
   .sem,.sem .ft,.row .num,.hm-contact .links a,.hm-contact .links .i,.filebox .file .ft,.picker .cv,.btn .i,.sem .go,.gal img,.file .go,.attached .go,.more [data-i=right],.pn .i,.links .i,.menu .all .i,.crumbs .back{transition:none}
   a:is(:hover,:focus-visible)>[data-i],a:is(:hover,:focus-visible) .go{transform:none}
   .dw-pv:hover,.sem:hover,.sem-i:hover .sem,.sem-i:hover .sem .go,.sem:focus-visible .go{transform:none}
-  .sem::after,.sem-name{transition:none}
+  .sem::after,.sem-name,.row,.row .name,.file .t,.sem-n{transition:none}
   .dw-pv{transition:none}
   @view-transition{navigation:none}
 }
