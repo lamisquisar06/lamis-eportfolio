@@ -245,15 +245,11 @@ function wireDialog() {
 function editProfile() {
   const o = S.owner;
   openForm("Edit profile", field("name", "Name", o.name, { req: 1 }) + field("headline", "One-line headline", o.headline) + field("about", "About me", o.about, { md: 1, rows: 5 })
-    + field("interests", "Interests", (o.interests || []).join(", "), { help: "Separate with commas" })
     + `<div class="row2">${field("email", "Contact email", o.email, { type: "email" })}${field("linkedin", "LinkedIn link", o.linkedin, { type: "url" })}</div>`
-    + field("cvUrl", "CV link", o.cvUrl, { type: "url", help: "Google Doc or PDF, shared as “Anyone with the link can view”." })
-    + field("photoUrl", "Photo link", o.photoUrl, { type: "url" }) + `<label class="f">…or upload a photo<input name="photoFile" type="file" accept="image/jpeg,image/png,image/webp"></label>`,
+    + field("cvUrl", "CV link", o.cvUrl, { type: "url", help: "Google Doc or PDF, shared as “Anyone with the link can view”." }),
     "Save profile", async f => {
-      const old = o.photoUrl; let photo = f.photoUrl.trim();
-      const file = f._all.get("photoFile"); if (file && file.size) { photo = await upload(file); if (!photo) return false; }
-      Object.assign(o, { name: f.name.trim(), headline: f.headline.trim(), about: f.about.trim(), interests: f.interests.split(",").map(x => x.trim()).filter(Boolean), email: f.email.trim(), linkedin: safeUrl(f.linkedin), cvUrl: safeUrl(f.cvUrl), photoUrl: safeUrl(photo) });
-      render(); if (await save("Profile") && old && old !== o.photoUrl) removeIfUnused(old);
+      Object.assign(o, { name: f.name.trim(), headline: f.headline.trim(), about: f.about.trim(), email: f.email.trim(), linkedin: safeUrl(f.linkedin), cvUrl: safeUrl(f.cvUrl) });
+      render(); save("Profile");
     });
 }
 /* ---------- semester order: newest first; the first one is marked Current on the home page ---------- */
@@ -277,7 +273,7 @@ function editCourse(id) {
   openForm(isNew ? "Add a semester" : "Edit semester", `<div class="row2">${field("term", "Semester", c.term, { req: 1, ph: "Spring 2027" })}${field("code", "Course code", c.code, { req: 1, ph: "HONS 103" })}</div>`
     + field("title", "Course title", c.title, { req: 1 }) + `<div class="row2">${field("section", "Section", c.section)}${field("instructor", "Instructor", c.instructor)}</div>`
     + field("headline", "Headline", c.headline, { help: "One line that sums up the semester" }) + field("summary", "Summary visitors see first", c.summary, { md: 1, rows: 3, help: "Two or three sentences." })
-    + field("overall", "Overall course reflection", (c.overall || []).join("\n\n"), { md: 1, rows: 10, help: "The first paragraph also shows on the home page." }) + field("driveFolder", "Google Drive folder link", c.driveFolder, { type: "url" })
+    + field("overall", "Overall course reflection", (c.overall || []).join("\n\n"), { md: 1, rows: 10, help: "Opens from the card at the top of Reflections on the semester page." }) + field("driveFolder", "Google Drive folder link", c.driveFolder, { type: "url" })
     + (!isNew && S.courses.length > 1 ? (() => { const i = S.courses.indexOf(c); return `<div class="f">Order<span class="mv"><button type="button" data-act="semup" data-id="${esc(c.id)}" aria-label="Move up (newer)" ${i === 0 ? "disabled" : ""}>${R.icon("up")}</button><button type="button" data-act="semdown" data-id="${esc(c.id)}" aria-label="Move down (older)" ${i === S.courses.length - 1 ? "disabled" : ""}>${R.icon("down")}</button></span><small>Position ${i + 1} of ${S.courses.length}. Newest first; position 1 is listed first and marked Current. Moves right away and saves.</small></div>`; })() : "")
     + (isNew ? `<p class="hint">New semesters are placed by their term: the newest goes first in the home page list, and a past semester goes below newer ones. You can change the order later in Edit semester.</p>` : ""),
     isNew ? "Add semester" : "Save semester", async f => {
@@ -290,7 +286,7 @@ function editRefl(id) {
   const c = course(), isNew = !id, r = isNew ? { id: "", kind: "class", title: "", date: "", body: [], docIds: [] } : c.reflections.find(x => x.id === id);
   const checks = c.documents.map(d => `<label><input type="checkbox" name="docs" value="${esc(d.id)}" ${(r.docIds || []).includes(d.id) ? "checked" : ""}> ${esc(d.title)}</label>`).join("");
   openForm(isNew ? "New reflection" : "Edit reflection", field("title", "Title", r.title, { req: 1 }) + `<div class="row2">${select("kind", "Type", r.kind, Object.entries(KIND).map(([k, v]) => [k, `${v} · ${k === "class" ? "Lectures" : "Beyond class"} list`]))}${field("date", "Date", r.date, { type: "date", help: "Optional" })}</div>`
-    + field("body", "Reflection", (r.body || []).join("\n\n"), { md: 1, rows: 12, help: "The first paragraph shows in the contents list." })
+    + field("body", "Reflection", (r.body || []).join("\n\n"), { md: 1, rows: 12 })
     + (checks ? `<div class="f">Attached documents<div class="checks">${checks}</div></div>` : ""),
     isNew ? "Add reflection" : "Save reflection", f => {
       Object.assign(r, { title: f.title.trim(), kind: f.kind, date: f.date, body: paras(f.body), docIds: f._all.getAll("docs") });

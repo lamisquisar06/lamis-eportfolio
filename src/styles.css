@@ -122,8 +122,10 @@ button{font:inherit;cursor:pointer}
 .sem-y+.sem-y{margin-top:14px}
 .sem-y>h3{font-family:var(--sans);font-size:14px;font-weight:700;color:var(--m);margin:0 0 8px}
 .sem-y>.sems{margin-top:0}
-body.admin .sem{padding-right:84px}
-.sem-i .eb{position:absolute;right:4px;top:6px}
+/* editing: the Edit button sits beside the card, so it never covers the count or the arrow */
+body.admin .sem-i{display:flex;align-items:center;gap:10px}
+body.admin .sem-i>.sem{flex:1;min-width:0}
+.sem-i .eb{flex:none}
 
 /* ---------- pictures: a peek in the Multimedia list, and the full grid on its own page ---------- */
 .frow.pics{flex-wrap:wrap}
@@ -314,6 +316,8 @@ dialog::backdrop{background:var(--scrim)}
 .semrow .eb{min-height:44px}
 body.admin .toc .row{padding-right:84px}
 .titlerow .eb{flex:none}
+/* editing: a heading and its Edit button share one line (they wrap on narrow phones) */
+body.admin .titlerow{display:flex;align-items:center;justify-content:space-between;gap:10px 12px;flex-wrap:wrap}
 .f input[type=checkbox],.f input[type=radio]{width:auto;padding:0;accent-color:var(--m);width:20px;height:20px;flex:none}
 
 /* ---------- drawer: a quick look at a paper, media item or the CV ----------
