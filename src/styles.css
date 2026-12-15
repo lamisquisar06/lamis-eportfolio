@@ -284,7 +284,10 @@ html[data-ts="3"]{--ts:1.25}
 .abar .st.busy i{background:var(--warn)}.abar .st.err i{background:var(--err)}
 .abar button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--dark-line);background:transparent;color:var(--on-m);font-size:14px;font-weight:500}
 .abar button.pri{background:var(--card);color:var(--dark);border:0;font-weight:600}
-.abar button:disabled{opacity:.55;cursor:default}
+.abar button:disabled,.abar button[aria-disabled=true]{opacity:.55;cursor:default}
+.abar button[aria-busy=true]{opacity:1;cursor:progress;display:inline-flex;align-items:center;gap:8px}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
 .eb{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--rule2);background:var(--card);color:var(--m);font-size:14px;font-weight:600;position:relative;z-index:2;white-space:nowrap}
 .add{width:100%;justify-content:center;min-height:48px;margin-top:12px;border-radius:var(--r-sm);border:1.5px dashed var(--dashed);background:var(--card);color:var(--m);font-size:15px;font-weight:600}
 dialog{border:0;padding:0;border-radius:18px;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 32px);box-shadow:0 24px 60px rgba(44,24,18,.25)}
@@ -562,6 +565,7 @@ a:is(:hover,:focus-visible)>[data-i=left]{transform:translateX(-3px)}
 @view-transition{navigation:auto}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.2s}
 @media (prefers-reduced-motion:reduce){
+  .spin{animation:none;border-right-color:currentColor;opacity:.6}   /* a still ring; the button text says Publishing */
   html{scroll-behavior:auto}
   .banner:not(.compact) .sky .city path{animation:none}
   .pin>.banner.compact,.pin.on>.banner.compact{transform:none}   /* the bar fades in place instead of sliding */

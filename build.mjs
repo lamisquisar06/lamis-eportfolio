@@ -210,6 +210,8 @@ for (const dir of ["vendor", "fonts"]) {
   await mkdir(join(OUT, "assets", dir), { recursive: true });
   for (const f of await readdir(join("src", dir))) await copyFile(join("src", dir, f), join(OUT, "assets", dir, f));
 }
+// The editor reads this after Publish to tell when the public site shows the new changes.
+await put("build.json", JSON.stringify({ publishedAt: updatedAt || null, env: ENV.VERCEL_ENV || "" }) + "\n");
 await put("robots.txt", `User-agent: *\nAllow: /\nDisallow: ${BASE}admin/\n${SITE ? `Sitemap: ${SITE}${BASE}sitemap.xml\n` : ""}`);
 if (SITE) await put("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(p => `<url><loc>${R.esc(SITE + p)}</loc></url>`).join("\n")}\n</urlset>\n`);
 console.log(`Built ${pages.length} pages into ${OUT}/`);

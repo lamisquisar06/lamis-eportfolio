@@ -13,7 +13,7 @@ const uid = s => (String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^
 const paras = t => String(t || "").split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
 
 let sb, CFG, L, applyFilter, user = null;
-let S = null, updatedAt = null, publishedAt = null, preview = false, status = "All changes saved", busy = false;
+let S = null, updatedAt = null, publishedAt = null, preview = false, status = "All changes saved", statusCls = "", busy = false, publishing = false;
 
 function loadScript(src) {
   return new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => no(new Error("load " + src)); document.head.append(s); });
@@ -94,18 +94,43 @@ async function save(note) {
   else { setStatus("Not saved", "err"); toast("Couldn't save. Check your connection and try again."); }
   return false;
 }
+// Screen readers hear each Publish step through the page's live region (the admin bar is redrawn,
+// so a live region inside it would not be announced reliably).
+function announce(t) { const l = $("#live"); if (!l) return; l.textContent = ""; setTimeout(() => (l.textContent = t), 60); }
 async function publish() {
-  setStatus("Publishing…", "busy");
-  const { data, error } = await sb.functions.invoke("publish", { method: "POST" });
+  if (publishing || !dirty()) return;
+  if (busy) { toast("Wait a moment for your last change to save, then press Publish."); return; }
+  publishing = true; setStatus("Publishing your changes…", "busy"); announce("Publishing your changes");
+  const { data, error } = await sb.functions.invoke("publish", { method: "POST" }).catch(error => ({ error }));
+  publishing = false;
   if (error) {
     let code = ""; try { code = (await error.context.json()).error; } catch (e) {}
-    setStatus(code === "deploy_hook_failed" ? "Published, rebuild failed" : "Publish failed", "err");
-    toast(code === "deploy_hook_failed" ? "Saved as published, but the site rebuild didn't start. Press Publish again in a minute." : "Couldn't publish. Try again.");
-    if (code === "deploy_hook_failed") { await loadDraft(); adminBar(); }
+    if (code === "deploy_hook_failed") { setStatus("Published, but the site didn't update", "err"); toast("Your changes are saved as published, but the public site didn't start updating. Press Publish again in a minute."); }
+    else { setStatus("Not published", "err"); toast("Couldn't publish. Check your connection and press Publish changes again."); }
     return;
   }
-  publishedAt = data.publishedAt; setStatus("Published");
-  toast(data.hook ? "Published. The public site updates in about a minute." : "Published to the database. No rebuild hook is set (DEPLOY_HOOK_URL), so the public pages didn't rebuild.");
+  publishedAt = data.publishedAt;
+  if (!data.hook) { setStatus("Published"); toast("Published to the database. No rebuild hook is set (DEPLOY_HOOK_URL), so the public pages didn't update."); return; }
+  setStatus("Published. Updating the public site…", "busy"); announce("Published. The public site is updating, which takes about a minute.");
+  watchLive(data.publishedAt);
+}
+// The build writes /build.json with the publish time it was built from. Ask for it every 10 seconds
+// (for up to 5 minutes) and say when the public site shows these changes.
+async function watchLive(at) {
+  const run = (watchLive.run = (watchLive.run || 0) + 1);
+  const done = (msg, cls, note) => { if (run !== watchLive.run || publishing) return; if (!busy) setStatus(msg, cls); toast(note); };
+  let env = "";
+  for (let i = 0; i < 30; i++) {
+    await new Promise(r => setTimeout(r, i ? 10000 : 20000));
+    if (run !== watchLive.run) return;
+    try {
+      const b = await (await fetch(`${L.base}build.json?t=${Date.now()}`, { cache: "no-store" })).json();
+      env = b.env || "";
+      if (env === "preview") break;   // a preview address never rebuilds from Publish
+      if (b.publishedAt && new Date(b.publishedAt) >= new Date(at)) return done("Live on the public site", "", "Your changes are live on the public site.");
+    } catch (e) { if (i > 2) break; }   // no build.json on this host
+  }
+  done("Published", "", "Published. The public site usually updates within a minute or two.");
 }
 
 /* ---------- storage ---------- */
@@ -143,12 +168,14 @@ function render() {
   adminBar(); applyFilter();
 }
 function adminBar() {
-  const d = dirty();
-  $("#abar").innerHTML = `<div class="abar"><div class="wrap"><span class="st" id="st"><i></i><span>${preview ? "Preview: your latest changes as visitors will see them" : esc(status)}${!preview && d ? " · not published yet" : ""}</span></span>
+  const d = dirty(), act = document.activeElement?.closest?.("#abar [data-act]")?.dataset.act;
+  const pub = publishing ? `<span class="spin" aria-hidden="true"></span>Publishing…` : d ? "Publish changes" : "Published";
+  $("#abar").innerHTML = `<div class="abar"><div class="wrap"><span class="st ${preview ? "" : statusCls}" id="st"><i></i><span>${preview ? "Preview: your latest changes as visitors will see them" : esc(status)}${!preview && d && !statusCls ? " · not published yet" : ""}</span></span>
 <span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" data-act="history">History</button><button type="button" data-act="preview">${preview ? "Back to editing" : "Preview"}</button>
-<button type="button" class="pri" data-act="publish" ${d ? "" : "disabled"}>${d ? "Publish changes" : "Published"}</button><button type="button" data-act="account" aria-label="Account: ${esc(user.email)}">Account</button></span></div></div>`;
+<button type="button" class="pri" data-act="publish" aria-disabled="${publishing || !d}"${publishing ? ' aria-busy="true"' : ""}>${pub}</button><button type="button" data-act="account" aria-label="Account: ${esc(user.email)}">Account</button></span></div></div>`;
+  if (act) $(`#abar [data-act="${act}"]`)?.focus();   // redrawing the bar keeps keyboard focus where it was
 }
-function setStatus(t, cls = "") { status = t; adminBar(); const s = $("#st"); if (s) s.className = "st " + cls; }
+function setStatus(t, cls = "") { status = t; statusCls = cls; adminBar(); }
 
 /* ---------- dialogs ---------- */
 const dlg = () => $("#dlg"), dlgf = () => $("#dlgf");
@@ -379,5 +406,5 @@ document.addEventListener("click", e => {
   e.preventDefault();
   ({ profile: editProfile, course: () => editCourse(id), newcourse: () => editCourse(null), refl: () => editRefl(id), newrefl: () => editRefl(null), doc: () => editDoc(id), newdoc: () => editDoc(null, id), up: () => move(id, -1), down: () => move(id, 1), semup: () => moveCourse(id, -1), semdown: () => moveCourse(id, 1) }[act] || (() => {}))();
 });
-addEventListener("beforeunload", e => { if (busy) { e.preventDefault(); e.returnValue = ""; } });
+addEventListener("beforeunload", e => { if (busy || publishing) { e.preventDefault(); e.returnValue = ""; } });
 queueMicrotask(() => { if ($("#dlgf")) wireDialog(); });
