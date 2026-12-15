@@ -544,6 +544,7 @@ a:is(:hover,:focus-visible)>[data-i=left]{transform:translateX(-3px)}
 /* the overall reflection leads the semester's reflections, in the same card as the home page's semesters */
 .ovr{margin-top:18px}
 .ovr .sem{min-height:64px}
+@media(max-width:600px){.ovr .sem-name{grid-row:1/3;align-self:center}}
 /* the older list rows share the cards' hover timing, so every hover on the page moves alike */
 .row{transition:background-color var(--hov-d) var(--hov-e)}
 .row .name,.file .t,.sem-n{transition:color var(--hov-d) var(--hov-e)}
