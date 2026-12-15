@@ -337,6 +337,8 @@ dialog.drawer.wide{width:min(1360px,calc(100vw - 24px))}
 dialog.drawer::backdrop{background:rgba(44,24,18,.26);-webkit-backdrop-filter:blur(6px) saturate(.9);backdrop-filter:blur(6px) saturate(.9)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){dialog.drawer::backdrop{background:var(--scrim)}}
 .dw{display:flex;flex-direction:column;height:100%}
+/* the header (and its Aa menu) sits above the scrolling text, so a tap on Large or Larger
+   reaches the menu and never the text under it, which iOS Safari can let a scroll area take */
 .dw-h{position:relative;z-index:2;display:flex;align-items:center;gap:12px 16px;padding:14px 14px 14px 24px;background:var(--sun);border-bottom:3px solid var(--m)}
 .dw-tt{flex:1;min-width:0}
 .dw-tt small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--head)}
@@ -397,8 +399,6 @@ dialog.drawer::backdrop{background:rgba(44,24,18,.26);-webkit-backdrop-filter:bl
 .tsz-p .tk{width:18px;height:18px;color:var(--m);visibility:hidden}
 .tsz-p button[aria-pressed=true] .tk{visibility:visible}
 .drawer:not(.reading) .dw-a .tsz{display:none}   /* papers and media are Google's own viewer: nothing to resize */
-/* the header (and its Aa menu) sits above the scrolling text, so a tap on Large or Larger
-   reaches the menu and never the text under it, which iOS Safari can let a scroll area take */
 /* how far through the reflection you are: the header's maroon rule fills as you read */
 @supports (animation-timeline:scroll()) and (timeline-scope:none){
   .dw{timeline-scope:--dwread}
