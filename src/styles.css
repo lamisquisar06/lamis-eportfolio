@@ -117,7 +117,6 @@ button{font:inherit;cursor:pointer}
 .sem:focus-visible,.sem:active{background:var(--soft)}
 .sem-name{flex:1;font-weight:600;font-size:17px;line-height:1.35}
 .sem-n{font-size:14px;font-weight:600;color:var(--mute2);white-space:nowrap}
-@media(max-width:600px){.sem{flex-wrap:wrap;column-gap:12px;row-gap:0}.sem-n{flex-basis:100%;padding-left:34px}}
 .hm-contact .links{margin-top:10px}
 .sem-y{list-style:none}
 .sem-y+.sem-y{margin-top:14px}
@@ -485,6 +484,76 @@ a:is(:hover,:focus-visible)>[data-i=left]{transform:translateX(-3px)}
   body:has(main .doc-body>.prose)::before{content:"";position:fixed;inset:0 0 auto 0;height:3px;z-index:25;background:var(--m);transform:scaleX(0);transform-origin:0 50%;pointer-events:none;
     animation:readline linear both;animation-timeline:scroll(root block)}
 }
+/* ---------- polish: the same simple pages, finished with care ---------- */
+/* one hover timing for every card, chip and tile, in and out: a gentle ease-out, long enough to see */
+:root{--hov-d:.32s;--hov-e:cubic-bezier(.22,.61,.36,1)}
+/* Section headings carry a short maroon stroke, like a pen line under a notebook heading */
+.hm h2,.contents>.titlerow h2,.filebox h2{position:relative;padding-bottom:10px}
+.hm h2::after,.contents>.titlerow h2::after,.filebox h2::after{content:"";position:absolute;left:0;bottom:0;width:36px;height:3px;border-radius:3px;background:var(--m)}
+.filebox h2{padding-bottom:8px;margin-bottom:8px}.filebox h2::after{width:24px;height:2px}
+.hm-about .lead{margin-top:16px}
+/* counts read as small soft pills, aligned to the heading's middle */
+.titlerow h2 .n,.ph .n,.pocket h2 .n,.filebox h2 .n{display:inline-block;vertical-align:.2em;min-width:1.9em;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--m);font-family:var(--sans);font-size:13px;font-weight:700;line-height:1.5;text-align:center;font-variant-numeric:tabular-nums}
+/* "Current" beside the newest semester, once there is more than one */
+.tag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--m);color:var(--on-m);font-size:12px;font-weight:700;letter-spacing:.02em;vertical-align:.15em}
+
+/* Semesters: each line becomes a soft card with the calendar in a sunset tile and an arrow that leads on */
+.sems{border-top:0;display:grid;gap:12px;margin-top:16px}
+.sem-i{border-bottom:0}
+.sem{position:relative;margin-inline:0;min-height:72px;padding:14px 18px 14px 14px;gap:16px;border:1px solid var(--rule2);border-radius:var(--r);background:var(--card);
+  transition:border-color var(--hov-d) var(--hov-e),transform var(--hov-d) var(--hov-e)}
+/* the shadow is drawn once and faded in, so the browser doesn't repaint a growing shadow on every frame */
+.sem::after{content:"";position:absolute;inset:-1px;border-radius:inherit;box-shadow:0 10px 24px -12px rgba(79,11,31,.35);opacity:0;pointer-events:none;transition:opacity var(--hov-d) var(--hov-e)}
+.sem-name{transition:color var(--hov-d) var(--hov-e)}
+.sem .ft{width:44px;height:44px;padding:11px;border-radius:12px;background:var(--sun);color:var(--m2);transition:background-color var(--hov-d) var(--hov-e),color var(--hov-d) var(--hov-e)}
+.sem .go{flex:none;width:20px;height:20px;color:var(--m);transition:transform var(--hov-d) var(--hov-e)}
+.sem:focus-visible .go{transform:translateX(3px)}
+.sem-n{padding:3px 10px;border-radius:999px;background:var(--soft)}
+@media(hover:hover){
+  .sem:hover{background:var(--card)}
+  .sem-i:hover .sem{border-color:var(--m);transform:translateY(-2px)}
+  .sem-i:hover .sem::after{opacity:1}
+  .sem-i:hover .sem-name{color:var(--m)}
+  .sem-i:hover .sem .ft{background:var(--m);color:var(--on-m)}
+  .sem-i:hover .sem .go{transform:translateX(3px)}
+}
+.sem:focus-visible{background:var(--card);border-color:var(--m)}.sem:focus-visible .ft{background:var(--m);color:var(--on-m)}
+@media(max-width:600px){.sem{display:grid;grid-template-columns:44px minmax(0,1fr) 20px;column-gap:14px;row-gap:4px;padding:14px}.sem .ft{grid-row:1/3}.sem-name{grid-column:2}.sem-n{grid-column:2;justify-self:start;padding-left:10px}.sem .go{grid-column:3;grid-row:1/3}}
+
+/* Contact me: three clear choices, each icon in a round sunset tile that fills maroon on hover */
+.hm-contact .links{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.hm-contact .links li{display:flex}
+.hm-contact .links a{gap:10px;min-height:48px;padding:6px 18px 6px 6px;border:1px solid var(--rule2);border-radius:999px;background:var(--card);color:var(--ink);font-size:15.5px;text-decoration:none;
+  transition:border-color var(--hov-d) var(--hov-e),color var(--hov-d) var(--hov-e),box-shadow var(--hov-d) var(--hov-e)}
+.hm-contact .links .i{width:36px;height:36px;padding:9px;border-radius:50%;background:var(--sun);color:var(--m2);transition:background-color var(--hov-d) var(--hov-e),color var(--hov-d) var(--hov-e)}
+@media(hover:hover){.hm-contact .links a:hover{border-color:var(--m);color:var(--m);text-decoration:none;box-shadow:0 8px 20px -12px rgba(79,11,31,.35)}.hm-contact .links a:hover .i{background:var(--m);color:var(--on-m)}}
+.hm-contact .links a:focus-visible .i{background:var(--m);color:var(--on-m)}
+@media(max-width:600px){.hm-contact .links{flex-direction:column}.hm-contact .links a{width:100%}}
+
+/* Reflection lines: the number sits in a soft round tile that warms on hover */
+.row .num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--soft);font-size:15px;line-height:1;align-self:center;transition:background-color var(--hov-d) var(--hov-e),color var(--hov-d) var(--hov-e)}
+.row{align-items:center}
+@media(hover:hover){.row:hover .num{background:var(--m);color:var(--on-m)}}
+.row:focus-visible .num{background:var(--m);color:var(--on-m)}
+
+/* Documents and multimedia: file icons in small sunset tiles, a warmer box edge */
+.filebox{box-shadow:0 14px 34px -24px rgba(79,11,31,.35);border-color:var(--rule)}
+.filebox .file .ft{width:32px;height:32px;padding:7px;margin-top:0;align-self:center;border-radius:9px;background:var(--sun);color:var(--m2);flex:none;transition:background-color var(--hov-d) var(--hov-e),color var(--hov-d) var(--hov-e)}
+@media(hover:hover){.filebox .file:hover .ft{background:var(--m);color:var(--on-m)}}
+.filebox .file{gap:12px}
+/* the overall reflection leads the semester's reflections, in the same card as the home page's semesters */
+.ovr{margin-top:18px}
+.ovr .sem{min-height:64px}
+/* the older list rows share the cards' hover timing, so every hover on the page moves alike */
+.row{transition:background-color var(--hov-d) var(--hov-e)}
+.row .name,.file .t,.sem-n{transition:color var(--hov-d) var(--hov-e)}
+/* keyboard focus shows the same change as a pointer hover */
+.file:focus-visible .t{color:var(--m)}
+.filebox .file:focus-visible .ft{background:var(--m);color:var(--on-m)}
+.hm-contact .links a:focus-visible{border-color:var(--m);color:var(--m)}
+/* paragraphs avoid a lone last word */
+.hm-about .lead,.intro>p{text-wrap:pretty}
+
 @view-transition{navigation:auto}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.2s}
 @media (prefers-reduced-motion:reduce){
@@ -497,9 +566,10 @@ a:is(:hover,:focus-visible)>[data-i=left]{transform:translateX(-3px)}
   .banner:not(.compact) .sky .sun{animation:glow .6s ease-out both}   /* no movement; a gentle brighten stays */
   .picker[open] .menu,.entry.fx{animation-name:fade;animation-delay:0s}
   @keyframes fade{from{opacity:0}to{opacity:1}}
-  .picker .cv,.btn .i,.sem .go,.gal img,.file .go,.attached .go,.more [data-i=right],.pn .i,.links .i,.menu .all .i,.crumbs .back{transition:none}
+  .sem,.sem .ft,.row .num,.hm-contact .links a,.hm-contact .links .i,.filebox .file .ft,.picker .cv,.btn .i,.sem .go,.gal img,.file .go,.attached .go,.more [data-i=right],.pn .i,.links .i,.menu .all .i,.crumbs .back{transition:none}
   a:is(:hover,:focus-visible)>[data-i],a:is(:hover,:focus-visible) .go{transform:none}
-  .dw-pv:hover{transform:none}
+  .dw-pv:hover,.sem:hover,.sem-i:hover .sem,.sem-i:hover .sem .go,.sem:focus-visible .go{transform:none}
+  .sem::after,.sem-name,.row,.row .name,.file .t,.sem-n{transition:none}
   .dw-pv{transition:none}
   @view-transition{navigation:none}
 }

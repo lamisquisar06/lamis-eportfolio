@@ -5,9 +5,10 @@
 [build]
   command = "node build.mjs"
   publish = "dist"
-  # The live site is on Vercel now. Skip Netlify production builds (they use paid credits);
-  # deploy previews still build, at no credit cost, for checking changes before they go live.
-  ignore = "[ \"$CONTEXT\" = \"production\" ]"
+  # The live site and its previews are on Vercel now, so Netlify builds nothing.
+  # To build Netlify deploy previews again, change this line back to:
+  #   ignore = "[ \"$CONTEXT\" = \"production\" ]"
+  ignore = "exit 0"
 
 [build.environment]
   NODE_VERSION = "24"

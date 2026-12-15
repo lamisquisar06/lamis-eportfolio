@@ -197,7 +197,14 @@ function fileRow(c, d, ctx, withSource = false) {
   return `<li class="frow">${u ? view(`<a class="file" href="${esc(u)}" target="_blank" rel="noopener">${inner}${icon("ext", "i go")}${NEWTAB}</a>`, u, d.title, kindOf(d, t)) : `<span class="file">${inner}</span>`}${edBtn(ctx, "doc", d.id)}</li>`;
 }
 export const SECTION = { documents: { name: "Documents", noun: ["document", "documents"], add: "document or link" }, media: { name: "Multimedia", noun: ["multimedia item", "multimedia items"], add: "photo, audio or video" } };
-const split = c => ({ papers: c.documents.filter(d => d.section !== "media"), media: c.documents.filter(d => d.section === "media") });
+// The CV already sits in the header and under Contact me, so visitors don't see it again in a
+// semester's Documents. The editor still lists it, so it can be changed or removed there.
+const docKey = u => String(u || "").split(/[?#]/)[0].replace(/\/(edit|view)\/?$/, "").replace(/\/$/, "");
+const split = (c, S, ctx) => {
+  const cv = S && !ctx?.admin ? docKey(S.owner?.cvUrl) : "";
+  const papers = c.documents.filter(d => d.section !== "media" && !(cv && docKey(d.url) === cv));
+  return { papers, media: c.documents.filter(d => d.section === "media") };
+};
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const counts = c => { const s = split(c); return [plural(c.reflections.length, "reflection", "reflections"), plural(s.papers.length, "document", "documents"), `${s.media.length} multimedia`].join(" · "); };
 // Every item is listed: the semester page is the one place for this semester's work.
@@ -236,7 +243,7 @@ const YEARS_FROM = 4; // group the list by academic year once there are more sem
 function semRow(S, k, ctx) {
   const now = S.courses[0] === k;
   return `<li class="sem-i"><a class="sem" href="${ctx.L.course(S, k.id)}">${icon("cal", "i ft")}<span class="sem-name">${esc(k.term)} · ${esc(`${k.code} ${k.title}`.trim())}${now && S.courses.length > 1 ? ` <span class="tag">Current</span>` : ""}</span>
-<span class="sem-n">${plural(k.reflections.length, "reflection", "reflections")}</span></a>${edBtn(ctx, "course", k.id, "Edit")}</li>`;
+<span class="sem-n">${plural(k.reflections.length, "reflection", "reflections")}</span>${icon("right", "i go")}</a>${edBtn(ctx, "course", k.id, "Edit")}</li>`;
 }
 export function home(S, ctx) {
   const o = S.owner, cs = S.courses || [], li = safeUrl(o.linkedin);
@@ -262,11 +269,10 @@ ${cv ? `<li>${view(ext(cv, `${icon("doc")}<span>CV</span>`), cv, "CV", "Document
 
 /* ---------- one semester ---------- */
 export function semester(S, c, ctx) {
-  const L = ctx.L, all = sorted(c), { papers, media } = split(c);
+  const L = ctx.L, all = sorted(c), { papers, media } = split(c, S, ctx);
   const n = { lectures: inGroup(c, "lectures").length, beyond: inGroup(c, "beyond").length };
   const hasOverall = (c.overall || []).length, drive = safeUrl(c.driveFolder);
   const meta = [c.headline ? c.title : "", c.section ? "Section " + c.section : "", c.instructor].filter(Boolean).map(esc);
-  if (hasOverall) meta.push(`<a href="${L.overall(c.id)}">Overall reflection</a>`);
   // One reading column: the two reflection lists, each under its heading, then one box with
   // the documents and multimedia side by side (stacked on phones).
   const box = papers.length || media.length || drive || ctx.admin;
@@ -279,6 +285,7 @@ ${c.summary ? `<div class="lead">${md(c.summary)}</div>` : ""}
 </section>
 <section class="contents" aria-labelledby="h-refl">
 <div class="titlerow"><h2 id="h-refl">Reflections <span class="n">${all.length}</span></h2>${edBtn(ctx, "newrefl", "", "+ New reflection")}</div>
+${hasOverall ? `<div class="sem-i ovr"><a class="sem" href="${L.overall(c.id)}">${icon("book", "i ft")}<span class="sem-name">Overall reflection</span>${icon("right", "i go")}</a></div>` : ""}
 ${all.length ? (n.lectures || !n.beyond ? series(c, "lectures", ctx) : "") + (n.beyond ? series(c, "beyond", ctx) : "") : `<p class="empty">No reflections yet.</p>`}
 </section>
 ${box ? `<div class="filebox">
@@ -296,7 +303,7 @@ const crumbs = (S, c, ctx, last, back = "") => {
   return `<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="${ctx.L.base}">${icon("left", "i back")}Portfolio</a></li><li>${icon("chev")}<a href="${sem}">${esc(c.term)} · ${esc(c.code)}</a></li><li aria-current="page">${icon("chev")}<span>${esc(last)}</span></li></ol></nav>`;
 };
 function sidePocket(S, c, ctx, r) {
-  const L = ctx.L, { papers, media } = split(c);
+  const L = ctx.L, { papers, media } = split(c, S, ctx);
   return `<aside class="pocket" aria-label="This semester">
 <section aria-labelledby="h-sem"><h2 id="h-sem">This semester</h2><ul class="links">
 <li><a href="${L.course(S, c.id)}#${r && groupOf(r) === "beyond" ? GROUPS.beyond.id : "h-refl"}">${icon("book")}All reflections</a></li>
